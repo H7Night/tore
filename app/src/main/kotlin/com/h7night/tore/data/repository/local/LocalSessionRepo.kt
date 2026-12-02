@@ -51,6 +51,11 @@ class LocalSessionRepo @Inject constructor(
     private val planDao: PlanDao,
 ) : SessionRepo {
 
+    override suspend fun latestSet(exerciseId: Int, date: LocalDate): Set? =
+        setsDao.latestSet(exerciseId, date.toLocalEpochDays())?.let {
+            listOf(it).toExternal().firstOrNull()
+        }
+
     private val mutex = Mutex()
 
     override val stream: Flow<List<Session>> =

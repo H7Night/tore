@@ -100,16 +100,6 @@
     <string name="label_edit_body_weight">编辑体重</string>
     <string name="placeholder_set_day_title">设置标题（如：胸部训练）</string>
     <string name="label_weight_unit">kg</string>
-    <string name="label_exercise_progress">动作进步</string>
-    <string name="label_progress_no_data">暂无记录</string>
-    <string name="label_progress_history">历史</string>
-    <string name="label_metric_heaviest_weight">最重重量</string>
-    <string name="label_metric_estimated_1rm">估算 1RM</string>
-    <string name="label_metric_best_set">最佳组</string>
-    <string name="label_metric_volume">总容量</string>
-    <string name="label_best_set_value">最佳组 %1$s kg × %2$d</string>
-    <string name="label_estimated_1rm_value">1RM %1$s kg</string>
-    <string name="label_volume_value">容量 %1$s kg</string>
     <string name="label_calendar">日历</string>
     <string name="label_month_training_days">本月训练 %1$d 天</string>
     <string name="label_year_month">%1$d年%2$d月</string>
@@ -285,13 +275,9 @@
     <string name="label_body_weight_toggle">体重模块</string>
     <string name="label_body_weight_toggle_subtitle">显示体重记录与趋势图</string>
     <string name="label_color_style">配色风格</string>
-    <string name="label_color_style_material">Material 3（动态）</string>
-    <string name="label_color_style_blue">蓝色</string>
-    <string name="label_color_style_green">绿色</string>
+    <string name="label_color_style_material">动态取色</string>
     <string name="label_color_style_amber">琥珀</string>
-    <string name="label_color_style_pink">粉色</string>
-    <string name="label_color_style_monochrome">单色</string>
-    <string name="label_health_connect_rationale">Tore 会把训练记录写入 Health Connect，数据仅保存在本机。</string>
+    <string name="label_health_connect_rationale">tore 会把训练记录写入 Health Connect，数据仅保存在本机。</string>
     <string name="label_health_connect">Health Connect</string>
     <string name="label_health_connect_sync">同步训练到 Health Connect</string>
     <string name="label_health_connect_sync_now">立即同步</string>
@@ -438,10 +424,16 @@
 
     <!-- Crash log -->
     <string name="label_crash_dialog_title">程序崩溃</string>
-    <string name="label_crash_dialog_message">Tore 遇到了意外错误，是否保存崩溃日志以便调试？</string>
+    <string name="label_crash_dialog_message">tore 遇到了意外错误，是否保存崩溃日志以便调试？</string>
     <string name="label_crash_dialog_hint">日志将保存到你选择的位置。</string>
     <string name="label_crash_save">保存日志</string>
     <string name="label_crash_discard">不保存</string>
     <string name="label_crash_log_saved">日志已保存</string>
     <string name="label_crash_log_save_failed">日志保存失败</string>
+    <string name="label_weighted">负重</string>
+    <string name="label_color_style_mihon_lavender">薰衣草</string>
+    <string name="label_color_style_dynamic">动态取色</string>
+    <string name="label_color_style_emerald">翡翠</string>
+    <string name="label_color_style_strawberry">草莓</string>
+    <string name="label_color_style_tidal">潮汐</string>
 </resources>

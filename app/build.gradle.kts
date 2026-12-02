@@ -49,7 +49,7 @@ android {
         versionName = "2.0.1"
         versionCode = versionCodeFor(versionName)
 
-        buildConfigField("String", "GITHUB_REPO_URL", "\"https://github.com/H7Night/Tore\"")
+        buildConfigField("String", "GITHUB_REPO_URL", "\"https://github.com/H7Night/tore\"")
 
         testInstrumentationRunner = "com.h7night.tore.KenkoTestRunner"
     }

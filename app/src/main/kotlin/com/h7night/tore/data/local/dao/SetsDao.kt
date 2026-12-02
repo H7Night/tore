@@ -20,12 +20,21 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import com.h7night.tore.data.local.model.CardioMinutesByDate
-import com.h7night.tore.data.local.model.ExerciseSetRow
 import com.h7night.tore.data.local.model.SetEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface SetsDao {
+
+    @Query("""
+        SELECT st.* FROM sets st
+        JOIN sessions s ON s.id = st.sessionId
+        WHERE st.exerciseId = :exerciseId AND s.date <= :date
+        ORDER BY s.date DESC, st.`order` DESC, st.id DESC
+        LIMIT 1
+    """)
+    suspend fun latestSet(exerciseId: Int, date: com.h7night.tore.utils.EpochDays): SetEntity?
+
 
     @Query(
         """
@@ -96,17 +105,6 @@ interface SetsDao {
         """,
     )
     fun totalSetCount(): Flow<Int>
-
-    @Query(
-        """
-        SELECT s.date AS date, st.weight AS weight, st.reps AS reps
-        FROM sets st
-        JOIN sessions s ON s.id = st.sessionId
-        WHERE st.exerciseId = :exerciseId
-        ORDER BY s.date ASC, st.`order` ASC
-        """,
-    )
-    fun streamSetsForExercise(exerciseId: Int): Flow<List<ExerciseSetRow>>
 
     @Query(
         """

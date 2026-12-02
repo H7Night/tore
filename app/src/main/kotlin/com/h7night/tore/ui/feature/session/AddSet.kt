@@ -188,10 +188,19 @@ private fun StepButtonContent(
 fun AddSet(exercise: Exercise, date: LocalDate? = null, onDone: () -> Unit) {
     val isCardio = exercise.countType == CountType.MINUTES
     val viewModel: AddSetViewModel =
-        hiltViewModel<AddSetViewModel, AddSetViewModel.AddSetViewModelFactory>(key = exercise.name) {
+        hiltViewModel<AddSetViewModel, AddSetViewModel.AddSetViewModelFactory>(key = "${exercise.id}:$date") {
             exercise.id?.let { id -> it.create(id, date) }
                 ?: error("Exercise id is null")
         }
+    androidx.compose.runtime.LaunchedEffect(viewModel) { viewModel.loadDefaults() }
+    if (viewModel.hasLoadError) {
+        Text(stringResource(R.string.error_generic), modifier = Modifier.padding(24.dp))
+        return
+    }
+    if (viewModel.isLoading) {
+        androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.padding(24.dp))
+        return
+    }
     Column(
         modifier = Modifier
             .padding(horizontal = 16.dp)
@@ -272,7 +281,7 @@ fun AddSet(exercise: Exercise, date: LocalDate? = null, onDone: () -> Unit) {
                             .width(72.dp)
                             .height(44.dp),
                         contentPadding = PaddingValues(horizontal = 4.dp),
-                        onClick = { viewModel.setBodyweight() },
+                        onClick = { if (viewModel.isBodyweightMode) viewModel.setWeighted() else viewModel.setBodyweight() },
                         colors = if (viewModel.isBodyweightMode) {
                             ButtonDefaults.textButtonColors(
                                 contentColor = MaterialTheme.colorScheme.primary,
@@ -282,7 +291,7 @@ fun AddSet(exercise: Exercise, date: LocalDate? = null, onDone: () -> Unit) {
                         },
                     ) {
                         Text(
-                            text = stringResource(R.string.label_bodyweight),
+                            text = stringResource(if (viewModel.isBodyweightMode) R.string.label_weighted else R.string.label_bodyweight),
                             maxLines = 1,
                             softWrap = false,
                         )
@@ -301,7 +310,7 @@ fun AddSet(exercise: Exercise, date: LocalDate? = null, onDone: () -> Unit) {
                         softWrap = false,
                     )
                 } else {
-                    if (!viewModel.isWeightZero) {
+                    if (exercise.isBodyweight || !viewModel.isWeightZero) {
                         HoldRepeatWrapper(onClick = { viewModel.addWeight(-1F) }, onRepeat = { viewModel.addWeight(-1F) }) {
                             StepButtonContent(text = stringResource(R.string.label_minus_int, 1), modifier = incrementButtonModifier)
                         }
@@ -332,8 +341,10 @@ fun AddSet(exercise: Exercise, date: LocalDate? = null, onDone: () -> Unit) {
                     HoldRepeatWrapper(onClick = { viewModel.addWeight(1F) }, onRepeat = { viewModel.addWeight(1F) }) {
                         StepButtonContent(text = stringResource(R.string.label_plus_int, 1), modifier = incrementButtonModifier)
                     }
-                    HoldRepeatWrapper(onClick = { viewModel.addWeight(5F) }, onRepeat = { viewModel.addWeight(5F) }) {
-                        StepButtonContent(text = stringResource(R.string.label_plus_int, 5), modifier = incrementButtonModifier)
+                    if (!exercise.isBodyweight) {
+                        HoldRepeatWrapper(onClick = { viewModel.addWeight(5F) }, onRepeat = { viewModel.addWeight(5F) }) {
+                            StepButtonContent(text = stringResource(R.string.label_plus_int, 5), modifier = incrementButtonModifier)
+                        }
                     }
                 }
             }

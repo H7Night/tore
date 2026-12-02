@@ -125,8 +125,14 @@ class DatastoreSettingsRepo @Inject constructor(
         val bodyWeightEnabled = preferences[BODY_WEIGHT_ENABLED] ?: true
         val healthConnectEnabled = preferences[HEALTH_CONNECT_ENABLED] ?: false
         val colorPalette = preferences[COLOR_PALETTE]
-            ?.let { runCatching { ColorPalette.valueOf(it) }.getOrNull() }
-            ?: ColorPalette.Material
+            ?.let { stored -> when (stored) {
+                "Material" -> ColorPalette.Dynamic
+                "Blue", "Ocean", "TidalWave" -> ColorPalette.TidalSeed
+                "Green" -> ColorPalette.Emerald
+                "Pink" -> ColorPalette.StrawberrySeed
+                "Monochrome", "Mihon", "MihonMonochrome", "MidnightDusk", "Strawberry", "YinYang", "Catppuccin", "GreenApple", "Nord", "Tako", "TealTurquoise", "TokyoNight", "Yotsuba" -> ColorPalette.Dynamic
+                else -> runCatching { ColorPalette.valueOf(stored) }.getOrNull()
+            } } ?: ColorPalette.Dynamic
         return Settings(
             isOnboardingDone = isOnboardingDone,
             theme = Theme.valueOf(theme),

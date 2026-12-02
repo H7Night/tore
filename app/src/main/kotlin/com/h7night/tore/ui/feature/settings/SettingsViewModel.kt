@@ -107,7 +107,7 @@ class SettingsViewModel @Inject constructor(
             healthConnectAvailable = false,
             healthConnectPermissions = emptySet(),
             healthConnectSyncCount = null,
-            colorPalette = ColorPalette.Material,
+            colorPalette = ColorPalette.Dynamic,
             earliestSessionDate = null,
         ),
     )

@@ -1,0 +1,7 @@
+Mihon color palettes
+Copyright 2015 Javier Tomas
+Copyright 2024 Mihon Open Source Project
+Source: https://github.com/mihonapp/mihon/tree/f64d82b94218b42410c36e6c85da818574865a28/app/src/main/java/eu/kanade/presentation/theme/colorscheme
+Apache License 2.0 (LICENSE.txt).
+Adapted for tore: package/base interface changed; original palette comments retained.
+Catppuccin palette: Copyright (c) 2021 Catppuccin, MIT License (CATPPUCCIN-LICENSE.txt).

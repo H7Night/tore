@@ -22,6 +22,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
 
 interface SessionRepo {
+    /** Last set at or before the target workout date, including that day's sets. */
+    suspend fun latestSet(exerciseId: Int, date: LocalDate): Set?
+
 
     val stream: Flow<List<Session>>
 

@@ -13,10 +13,10 @@
   -->
 
 <resources>
-    <string name="app_name" translatable="false">Tore</string>
+    <string name="app_name" translatable="false">tore</string>
 
     <!--Onboarding-->
-    <string name="label_kenko" translatable="false">Tore</string>
+    <string name="label_kenko" translatable="false">tore</string>
     <string name="label_kenko_jp" translatable="false">筋トレ</string>
     <string name="label_kenko_meaning">○ strength training</string>
     <string name="label_kenko_meaning_ALT">○ train with intent</string>
@@ -104,16 +104,6 @@
     <string name="label_edit_body_weight">Edit Weight</string>
     <string name="placeholder_set_day_title">Set title (e.g. Chest)</string>
     <string name="label_weight_unit">kg</string>
-    <string name="label_exercise_progress">Progress</string>
-    <string name="label_progress_no_data">No data yet</string>
-    <string name="label_progress_history">History</string>
-    <string name="label_metric_heaviest_weight">Heaviest Weight</string>
-    <string name="label_metric_estimated_1rm">Est. 1RM</string>
-    <string name="label_metric_best_set">Best Set</string>
-    <string name="label_metric_volume">Volume</string>
-    <string name="label_best_set_value">Best set %1$s kg × %2$d</string>
-    <string name="label_estimated_1rm_value">1RM %1$s kg</string>
-    <string name="label_volume_value">Volume %1$s kg</string>
     <string name="label_calendar">Calendar</string>
     <string name="label_month_training_days">%1$d days trained this month</string>
     <string name="label_year_month">%1$d-%2$02d</string>
@@ -289,13 +279,9 @@
     <string name="label_body_weight_toggle">Body Weight</string>
     <string name="label_body_weight_toggle_subtitle">Show body weight recording and charts</string>
     <string name="label_color_style">Color style</string>
-    <string name="label_color_style_material">Material 3 (Dynamic)</string>
-    <string name="label_color_style_blue">Blue</string>
-    <string name="label_color_style_green">Green</string>
+    <string name="label_color_style_material">Dynamic color</string>
     <string name="label_color_style_amber">Amber</string>
-    <string name="label_color_style_pink">Pink</string>
-    <string name="label_color_style_monochrome">Monochrome</string>
-    <string name="label_health_connect_rationale">Tore writes your workout sessions to Health Connect. Your data stays on this device.</string>
+    <string name="label_health_connect_rationale">tore writes your workout sessions to Health Connect. Your data stays on this device.</string>
     <string name="label_health_connect">Health Connect</string>
     <string name="label_health_connect_sync">Sync workouts to Health Connect</string>
     <string name="label_health_connect_sync_now">Sync now</string>
@@ -442,10 +428,16 @@
     <!-- Crash log -->
     <string name="timer_service_subtype" translatable="false">Workout timer foreground service</string>
     <string name="label_crash_dialog_title">App Crashed</string>
-    <string name="label_crash_dialog_message">Tore encountered an unexpected error. Would you like to save the crash log for debugging?</string>
+    <string name="label_crash_dialog_message">tore encountered an unexpected error. Would you like to save the crash log for debugging?</string>
     <string name="label_crash_dialog_hint">The log will be saved to your chosen location.</string>
     <string name="label_crash_save">Save Log</string>
     <string name="label_crash_discard">Discard</string>
     <string name="label_crash_log_saved">Log saved successfully</string>
     <string name="label_crash_log_save_failed">Failed to save log</string>
+    <string name="label_weighted">Weighted</string>
+    <string name="label_color_style_mihon_lavender">Lavender</string>
+    <string name="label_color_style_dynamic">Dynamic color</string>
+    <string name="label_color_style_emerald">Emerald</string>
+    <string name="label_color_style_strawberry">Strawberry</string>
+    <string name="label_color_style_tidal">Tidal</string>
 </resources>

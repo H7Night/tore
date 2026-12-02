@@ -7,11 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Add 14 Mihon color palettes with light and dark variants and a scrollable color-style picker.
+- Prefill new sets with the latest weight and repetitions at or before the workout date.
+
+### Changed
+- Use explicit weighted and bodyweight controls, preserving the additional load when switching modes.
+
+### Removed
+- Remove per-exercise progress statistics from the exercise list.
+
 ## [2.0.1] - 2026-11-14
 
 ### Fixed
-- Restore the complete v2.0.0 feature branch in Tore, including calendar, exercise progress, multi-select exercises, weekly summaries, palettes and Health Connect.
-- Preserve existing Kenko v20 and Tore v21 databases when upgrading to schema v22.
+- Restore the complete v2.0.0 feature branch in tore, including calendar, exercise progress, multi-select exercises, weekly summaries, palettes and Health Connect.
+- Preserve existing Kenko v20 and tore v21 databases when upgrading to schema v22.
 - Keep the Kenko launcher icon and Fira Sans / LXGW Neo XiHei typography; remove the redundant Home page title.
 
 ## [2.0.0] - 2026-11-14

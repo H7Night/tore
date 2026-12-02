@@ -311,7 +311,7 @@ private fun SettingsPreview() {
                 healthConnectAvailable = false,
                 healthConnectPermissions = emptySet(),
                 healthConnectSyncCount = null,
-                colorPalette = ColorPalette.Material,
+                colorPalette = ColorPalette.Dynamic,
                 earliestSessionDate = null,
             ),
             onSelectLanguage = {},

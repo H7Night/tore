@@ -1,16 +1,16 @@
 [简体中文](README_cn.md)
 
-# Tore
+# tore
 
-Tore is a workout journal for strength training and cardio.
+tore is a workout journal for strength training and cardio.
 
-The name comes from the Japanese term `筋トレ`, short for `筋肉トレーニング`, meaning strength training. Tore helps you build a steady routine, record each session, and review your training balance over time.
+The name comes from the Japanese term `筋トレ`, short for `筋肉トレーニング`, meaning strength training. tore helps you build a steady routine, record each session, and review your training balance over time.
 
 ## Features
 
 - Log resistance and cardio sessions
+- **Remembered set values**: prefill weight and reps from the latest eligible set, with explicit bodyweight and added-load modes.
 - **Calendar history**: browse completed workouts by date and open each session
-- **Exercise progress**: review best sets, estimated 1RM, and total volume over time
 - Build plans with training days, rest days, and custom day titles
 - **Flexible workout editing**: add multiple exercises, including exercises outside the current plan
 - Import and export plans as JSON
@@ -19,7 +19,7 @@ The name comes from the Japanese term `筋トレ`, short for `筋肉トレーニ
 - Track consistency with heatmaps, trends, balance, and adherence statistics
 - Record body weight and review progress over time
 - **Health Connect sync**: optionally sync completed workouts
-- **Color palettes**: choose a palette alongside light and dark themes
+- **Color palettes**: choose dynamic colors, seed palettes, or 14 Mihon palettes with light and dark variants
 - Use an inline workout timer with pause and resume
 - Delete data through explicit confirmation dialogs
 - Back up the complete database or export selected training data
@@ -58,7 +58,7 @@ GitHub Actions prepares each release by updating the version, changelog, and Fas
 
 ## License
 
-Tore is free software licensed under the GNU General Public License, version 3 or later.
+tore is free software licensed under the GNU General Public License, version 3 or later.
 
 See [LICENSE](LICENSE) for the full license text.
 
