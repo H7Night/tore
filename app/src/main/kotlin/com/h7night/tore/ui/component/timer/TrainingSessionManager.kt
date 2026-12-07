@@ -69,7 +69,7 @@ class TrainingSessionManager @Inject constructor(
 
     fun endTraining(onEmptySessionDeleted: () -> Unit = {}) {
         scope.launch {
-            val elapsed = timerManager.elapsedSeconds.value
+            val elapsed = timerManager.currentElapsedSeconds()
             val sessionId = (_sessionState.value as? TrainingSessionState.Active)?.sessionId
 
             timerManager.stop()
@@ -137,7 +137,7 @@ class TrainingSessionManager @Inject constructor(
     }
 
     fun reset() {
-        timerManager.forceStop()
+        timerManager.stop()
         _sessionState.value = TrainingSessionState.Idle
     }
 
