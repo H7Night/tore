@@ -1,6 +1,9 @@
 package com.h7night.tore.ui.feature.settings
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.PowerManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -100,7 +103,13 @@ internal fun PermissionsScreen(
                 item {
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.label_timer_foreground)) },
-                        supportingContent = { Text(stringResource(R.string.label_permission_automatic)) },
+                        supportingContent = {
+                            val foregroundGranted = (Build.VERSION.SDK_INT < Build.VERSION_CODES.P ||
+                                context.hasPermission(Manifest.permission.FOREGROUND_SERVICE)) &&
+                                (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+                                    context.hasPermission(Manifest.permission.FOREGROUND_SERVICE_SPECIAL_USE))
+                            Text(automaticPermissionStatus(foregroundGranted))
+                        },
                     )
                 }
             }
@@ -114,6 +123,14 @@ internal fun PermissionsScreen(
                         onClick = onBackupClick,
                     )
                 }
+                item {
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.label_webdav_network_access)) },
+                        supportingContent = {
+                            Text(automaticPermissionStatus(context.hasPermission(Manifest.permission.INTERNET)))
+                        },
+                    )
+                }
             }
         }
     }
@@ -125,3 +142,10 @@ private fun permissionStatus(granted: Boolean): String =
 
 private fun Context.isBatteryUnrestricted(): Boolean =
     getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+
+@Composable
+private fun automaticPermissionStatus(granted: Boolean): String =
+    stringResource(if (granted) R.string.label_permission_automatic else R.string.label_permission_missing)
+
+private fun Context.hasPermission(permission: String): Boolean =
+    checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED

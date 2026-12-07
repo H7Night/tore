@@ -24,7 +24,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.navOptions
 import com.h7night.tore.ui.feature.about.navigation.about
 import com.h7night.tore.ui.feature.about.navigation.navigateToAbout
+import com.h7night.tore.ui.feature.backup.navigation.WebDavRoute
 import com.h7night.tore.ui.feature.backup.navigation.backup
+import com.h7night.tore.ui.feature.backup.navigation.webDav
 import com.h7night.tore.ui.feature.backup.navigation.navigateToBackup
 import com.h7night.tore.ui.feature.exercise.navigation.addEditExercise
 import com.h7night.tore.ui.feature.exercise.navigation.navigateToAddEditExercise
@@ -141,6 +143,7 @@ fun KenkoNavHost(
             onBackupClick = {
                 navController.navigateToBackup(navOptions = singleTopNavOptions)
             },
+            onWebDavClick = { navController.navigate(WebDavRoute, singleTopNavOptions) },
             onPermissionsClick = { navController.navigate(PermissionsRoute, singleTopNavOptions) },
             onAboutClick = {
                 navController.navigateToAbout(navOptions = singleTopNavOptions)
@@ -218,6 +221,7 @@ fun KenkoNavHost(
         tagManagement(navController::popBackStackOnResume)
 
         backup(navController::popBackStackOnResume)
+        webDav(navController::popBackStackOnResume)
 
         about(navController::popBackStackOnResume)
 

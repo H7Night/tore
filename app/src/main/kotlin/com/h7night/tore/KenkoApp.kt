@@ -20,6 +20,7 @@ import androidx.core.net.toUri
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.h7night.tore.data.backup.BackupManager
+import com.h7night.tore.data.backup.WebDavBackup
 import com.h7night.tore.data.local.KenkoDatabase
 import com.h7night.tore.data.repository.SettingsRepo
 import com.h7night.tore.domain.model.settings.BackupInterval
@@ -40,10 +41,12 @@ class KenkoApp : Application(), Configuration.Provider {
     @Inject lateinit var database: KenkoDatabase
     @Inject lateinit var settingsRepo: SettingsRepo
     @Inject lateinit var backupManager: BackupManager
+    @Inject internal lateinit var webDavBackup: WebDavBackup
 
     override fun onCreate() {
         super.onCreate()
         crashHandler.install()
+        webDavBackup.applyPendingRestore()
         warmUpDatabase()
         reschedulePeriodicBackup()
     }

@@ -15,7 +15,6 @@
 
 package com.h7night.tore.ui.feature.settings
 
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -28,6 +27,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.outlined.Palette
@@ -49,7 +49,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h7night.tore.R
 import com.h7night.tore.domain.model.settings.BackupInterval
@@ -72,6 +71,7 @@ fun Settings(
     onTagManagementClick: () -> Unit,
     onBackupClick: () -> Unit,
     onPermissionsClick: () -> Unit,
+    onWebDavClick: () -> Unit,
     onAboutClick: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -81,13 +81,11 @@ fun Settings(
         onSelectTheme = viewModel::updateTheme,
         onSelectColorPalette = viewModel::updateColorPalette,
         onToggleBodyWeight = viewModel::updateBodyWeightEnabled,
-        onToggleHealthConnect = viewModel::updateHealthConnectEnabled,
-        onHealthPermissionsResult = viewModel::onHealthPermissionsResult,
-        onSyncHealthConnect = viewModel::syncHealthConnect,
         onBackPress = onBackPress,
         onTagManagementClick = onTagManagementClick,
         onBackupClick = onBackupClick,
         onPermissionsClick = onPermissionsClick,
+        onWebDavClick = onWebDavClick,
         onAboutClick = onAboutClick,
     )
 }
@@ -100,24 +98,16 @@ private fun Settings(
     onSelectTheme: (Theme) -> Unit,
     onSelectColorPalette: (ColorPalette) -> Unit,
     onToggleBodyWeight: (Boolean) -> Unit,
-    onToggleHealthConnect: (Boolean) -> Unit,
-    onHealthPermissionsResult: (Boolean) -> Unit,
-    onSyncHealthConnect: () -> Unit,
     onBackPress: () -> Unit,
     onTagManagementClick: () -> Unit,
     onBackupClick: () -> Unit,
     onPermissionsClick: () -> Unit,
+    onWebDavClick: () -> Unit,
     onAboutClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showLanguageDialog by remember { mutableStateOf(false) }
     var themePage by remember { mutableStateOf<ThemePage?>(null) }
-
-    val healthPermissionLauncher = rememberLauncherForActivityResult(
-        PermissionController.createRequestPermissionResultContract(),
-    ) { granted ->
-        onHealthPermissionsResult(granted.containsAll(state.healthConnectPermissions))
-    }
 
     if (showLanguageDialog) {
         SelectionDialog(
@@ -251,35 +241,7 @@ private fun Settings(
                         onCheckedChange = onToggleBodyWeight,
                     )
                 }
-                if (state.healthConnectAvailable) {
-                    item {
-                        SwitchSettingsRow(
-                            icon = { Icon(imageVector = Icons.Default.Favorite, contentDescription = null) },
-                            title = stringResource(R.string.label_health_connect),
-                            subtitle = stringResource(R.string.label_health_connect_sync),
-                            checked = state.healthConnectEnabled,
-                            onCheckedChange = { checked ->
-                                if (checked) {
-                                    healthPermissionLauncher.launch(state.healthConnectPermissions)
-                                } else {
-                                    onToggleHealthConnect(false)
-                                }
-                            },
-                        )
-                    }
-                    if (state.healthConnectEnabled) {
-                        item {
-                            SettingsRow(
-                                icon = { Icon(imageVector = Icons.Default.Refresh, contentDescription = null) },
-                                title = stringResource(R.string.label_health_connect_sync_now),
-                                value = state.healthConnectSyncCount?.let {
-                                    stringResource(R.string.label_health_connect_synced, it)
-                                },
-                                onClick = onSyncHealthConnect,
-                            )
-                        }
-                    }
-                }
+
             }
 
             SettingsGroup(title = stringResource(R.string.label_settings_data)) {
@@ -309,6 +271,13 @@ private fun Settings(
                             else -> stringResource(R.string.label_backup_location_not_set)
                         },
                         onClick = onBackupClick,
+                    )
+                }
+                item {
+                    SettingsRow(
+                        icon = { Icon(Icons.Default.CloudUpload, contentDescription = null) },
+                        title = stringResource(R.string.label_webdav),
+                        onClick = onWebDavClick,
                     )
                 }
             }
@@ -344,10 +313,6 @@ private fun SettingsPreview() {
                 backupMessage = null,
                 language = Language.System,
                 bodyWeightEnabled = true,
-                healthConnectEnabled = false,
-                healthConnectAvailable = false,
-                healthConnectPermissions = emptySet(),
-                healthConnectSyncCount = null,
                 colorPalette = ColorPalette.Material,
                 earliestSessionDate = null,
             ),
@@ -355,13 +320,11 @@ private fun SettingsPreview() {
             onSelectTheme = {},
             onSelectColorPalette = {},
             onToggleBodyWeight = {},
-            onToggleHealthConnect = {},
-            onHealthPermissionsResult = {},
-            onSyncHealthConnect = {},
             onBackPress = {},
             onTagManagementClick = {},
             onBackupClick = {},
             onPermissionsClick = {},
+            onWebDavClick = {},
             onAboutClick = {},
         )
     }

@@ -15,10 +15,7 @@
 
 package com.h7night.tore.ui.component.timer
 
-import com.h7night.tore.data.health.HealthConnectManager
 import com.h7night.tore.data.repository.SessionRepo
-import com.h7night.tore.data.repository.SettingsRepo
-import com.h7night.tore.domain.health.toHealthExerciseSession
 import com.h7night.tore.domain.model.shouldKeepSession
 import com.h7night.tore.domain.model.today
 import kotlin.time.Clock
@@ -41,8 +38,6 @@ sealed interface TrainingSessionState {
 class TrainingSessionManager @Inject constructor(
     private val sessionRepo: SessionRepo,
     private val timerManager: TimerManager,
-    private val settingsRepo: SettingsRepo,
-    private val healthConnectManager: HealthConnectManager,
     @com.h7night.tore.di.ApplicationScope private val scope: CoroutineScope,
 ) {
 
@@ -86,9 +81,7 @@ class TrainingSessionManager @Inject constructor(
                 }
 
                 val sets = sessionRepo.getSets(sessionId)
-                if (shouldKeepSession(sets.size, elapsed)) {
-                    syncSessionToHealth()
-                } else {
+                if (!shouldKeepSession(sets.size, elapsed)) {
                     sessionRepo.deleteSession(
                         com.h7night.tore.domain.model.Session(
                             date = today(),
@@ -139,13 +132,5 @@ class TrainingSessionManager @Inject constructor(
     fun reset() {
         timerManager.stop()
         _sessionState.value = TrainingSessionState.Idle
-    }
-
-    /** Best-effort write of a just-ended session to Health Connect. Never throws. */
-    private suspend fun syncSessionToHealth() {
-        if (!settingsRepo.get { healthConnectEnabled }.first()) return
-        val session = sessionRepo.streamByDate(today()).first() ?: return
-        val names = session.performExercises.map { it.name }
-        session.toHealthExerciseSession(names)?.let { healthConnectManager.write(it) }
     }
 }

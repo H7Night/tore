@@ -40,6 +40,7 @@ fun NavGraphBuilder.settings(
     onTagManagementClick: () -> Unit,
     onBackupClick: () -> Unit,
     onPermissionsClick: () -> Unit,
+    onWebDavClick: () -> Unit,
     onAboutClick: () -> Unit,
 ) {
     composable<SettingsRoute>(
@@ -50,6 +51,7 @@ fun NavGraphBuilder.settings(
             onTagManagementClick = onTagManagementClick,
             onBackupClick = onBackupClick,
             onPermissionsClick = onPermissionsClick,
+            onWebDavClick = onWebDavClick,
             onAboutClick = onAboutClick,
             viewModel = hiltViewModel(),
         )

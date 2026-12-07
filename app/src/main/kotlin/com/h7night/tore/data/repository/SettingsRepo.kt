@@ -45,7 +45,6 @@ interface SettingsRepo {
 
     suspend fun setBodyWeightEnabled(enabled: Boolean)
 
-    suspend fun setHealthConnectEnabled(enabled: Boolean)
 
     suspend fun setColorPalette(palette: ColorPalette)
 }
