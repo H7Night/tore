@@ -14,9 +14,11 @@ The name comes from the Japanese term `筋トレ`, short for `筋肉トレーニ
 - Organize exercises with body-part and muscle-group tags
 - Track consistency with heatmaps, trends, balance, and adherence statistics
 - Record body weight and review progress over time
-- Use an inline workout timer with pause and resume
+- Time workouts through screen lock, with pause and resume
+- Check workout notifications, battery settings, and backup access in Settings
 - Delete data through explicit confirmation dialogs
 - Back up the complete database or export selected training data
+- Use **Settings → WebDAV Sync** to upload and restore the workout database. Enter an existing WebDAV folder URL and optional credentials. Use HTTP only on a network you trust, since it sends backups and credentials without encryption.
 - English and Simplified Chinese localization
 
 ## Tech stack

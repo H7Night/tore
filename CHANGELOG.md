@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Check notification, background battery, and backup access in Settings.
+- Upload and restore workout database backups with WebDAV.
+
+### Changed
+- Set the appearance mode and color style together under Theme.
+
+### Fixed
+- Keep workout duration accurate through screen lock and Android deep sleep.
+
+### Removed
+- Remove Health Connect workout sync and its permissions.
+
 ## [2.0.1] - 2026-11-14
 
 ### Fixed
