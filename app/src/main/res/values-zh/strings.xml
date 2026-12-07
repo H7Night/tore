@@ -364,7 +364,7 @@
     <string name="label_timer_channel">训练计时器</string>
     <string name="label_timer_channel_desc">训练进行中的计时通知</string>
     <string name="label_timer_running">训练进行中</string>
-    <string name="label_notification_rationale">允许通知，以便在后台显示训练计时</string>
+    <string name="label_notification_rationale">开启训练通知后，可在 Tore 退到后台时查看计时。关闭通知也会继续计时。</string>
     <string name="label_enable">开启</string>
     <string name="label_start_workout">开始训练</string>
     <string name="label_pause">暂停</string>
@@ -444,4 +444,17 @@
     <string name="label_crash_discard">不保存</string>
     <string name="label_crash_log_saved">日志已保存</string>
     <string name="label_crash_log_save_failed">日志保存失败</string>
+    <string name="label_permissions">权限检查</string>
+    <string name="label_workout_notifications">训练通知</string>
+    <string name="label_open_notification_settings">打开设置</string>
+    <string name="label_continue_workout">开始训练</string>
+    <string name="label_battery_optimization">后台电量管理</string>
+    <string name="label_battery_optimization_help">如果锁屏后手机结束了 Tore，请在应用的电池设置中允许后台活动。</string>
+    <string name="label_battery_unrestricted">不受限制</string>
+    <string name="label_battery_managed">系统管理</string>
+    <string name="label_timer_foreground">前台计时服务</string>
+    <string name="label_permission_automatic">Android 已自动授权，无需设置。</string>
+    <string name="label_backup_permission_help">在备份与恢复中选择文件夹以授权。</string>
+    <string name="label_permission_granted">已授权</string>
+    <string name="label_permission_missing">未授权</string>
 </resources>

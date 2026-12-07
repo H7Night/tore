@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.outlined.Palette
@@ -68,6 +69,7 @@ fun Settings(
     onBackPress: () -> Unit,
     onTagManagementClick: () -> Unit,
     onBackupClick: () -> Unit,
+    onPermissionsClick: () -> Unit,
     onAboutClick: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -83,6 +85,7 @@ fun Settings(
         onBackPress = onBackPress,
         onTagManagementClick = onTagManagementClick,
         onBackupClick = onBackupClick,
+        onPermissionsClick = onPermissionsClick,
         onAboutClick = onAboutClick,
     )
 }
@@ -101,6 +104,7 @@ private fun Settings(
     onBackPress: () -> Unit,
     onTagManagementClick: () -> Unit,
     onBackupClick: () -> Unit,
+    onPermissionsClick: () -> Unit,
     onAboutClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -207,6 +211,13 @@ private fun Settings(
             }
 
             SettingsGroup(title = stringResource(R.string.label_settings_system)) {
+                item {
+                    SettingsRow(
+                        icon = { Icon(Icons.Default.Notifications, contentDescription = null) },
+                        title = stringResource(R.string.label_permissions),
+                        onClick = onPermissionsClick,
+                    )
+                }
                 item {
                     SwitchSettingsRow(
                         icon = { Icon(painter = KenkoIcons.Person, contentDescription = null) },
@@ -324,6 +335,7 @@ private fun SettingsPreview() {
             onBackPress = {},
             onTagManagementClick = {},
             onBackupClick = {},
+            onPermissionsClick = {},
             onAboutClick = {},
         )
     }

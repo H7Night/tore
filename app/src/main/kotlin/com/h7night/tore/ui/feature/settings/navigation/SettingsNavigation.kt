@@ -21,11 +21,15 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptions
 import androidx.navigation.compose.composable
 import androidx.navigation.navDeepLink
+import com.h7night.tore.ui.feature.settings.PermissionsScreen
 import com.h7night.tore.ui.feature.settings.Settings
 import kotlinx.serialization.Serializable
 
 @Serializable
 object SettingsRoute
+
+@Serializable
+object PermissionsRoute
 
 fun NavController.navigateToSettings(navOptions: NavOptions? = null) {
     navigate(SettingsRoute, navOptions)
@@ -35,6 +39,7 @@ fun NavGraphBuilder.settings(
     onBackPress: () -> Unit,
     onTagManagementClick: () -> Unit,
     onBackupClick: () -> Unit,
+    onPermissionsClick: () -> Unit,
     onAboutClick: () -> Unit,
 ) {
     composable<SettingsRoute>(
@@ -44,8 +49,13 @@ fun NavGraphBuilder.settings(
             onBackPress = onBackPress,
             onTagManagementClick = onTagManagementClick,
             onBackupClick = onBackupClick,
+            onPermissionsClick = onPermissionsClick,
             onAboutClick = onAboutClick,
             viewModel = hiltViewModel(),
         )
     }
+}
+
+fun NavGraphBuilder.permissions(onBackPress: () -> Unit, onBackupClick: () -> Unit) {
+    composable<PermissionsRoute> { PermissionsScreen(onBackPress, onBackupClick) }
 }

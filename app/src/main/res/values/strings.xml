@@ -367,7 +367,7 @@
     <string name="label_timer_channel">Workout Timer</string>
     <string name="label_timer_channel_desc">Timer notification for active workouts</string>
     <string name="label_timer_running">Workout in progress</string>
-    <string name="label_notification_rationale">Allow notifications to keep the workout timer visible in the background</string>
+    <string name="label_notification_rationale">Allow workout notifications to see the timer while Tore is in the background. Workout time is tracked either way.</string>
     <string name="label_enable">Enable</string>
     <string name="label_start_workout">Start Workout</string>
     <string name="label_pause">Pause</string>
@@ -448,4 +448,17 @@
     <string name="label_crash_discard">Discard</string>
     <string name="label_crash_log_saved">Log saved successfully</string>
     <string name="label_crash_log_save_failed">Failed to save log</string>
+    <string name="label_permissions">Permissions</string>
+    <string name="label_workout_notifications">Workout notifications</string>
+    <string name="label_open_notification_settings">Open settings</string>
+    <string name="label_continue_workout">Start workout</string>
+    <string name="label_battery_optimization">Background battery use</string>
+    <string name="label_battery_optimization_help">If your phone stops Tore while the screen is locked, open the app’s battery settings and allow background activity.</string>
+    <string name="label_battery_unrestricted">Unrestricted</string>
+    <string name="label_battery_managed">System managed</string>
+    <string name="label_timer_foreground">Foreground timer service</string>
+    <string name="label_permission_automatic">Granted by Android. No setup needed.</string>
+    <string name="label_backup_permission_help">Choose a folder in Backup &amp; Restore to grant access.</string>
+    <string name="label_permission_granted">Granted</string>
+    <string name="label_permission_missing">Not granted</string>
 </resources>

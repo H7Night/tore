@@ -49,6 +49,8 @@ import com.h7night.tore.ui.feature.session.navigation.sessionDetail
 import com.h7night.tore.ui.feature.session.navigation.navigateToSessions
 import com.h7night.tore.ui.feature.session.navigation.sessions
 import com.h7night.tore.ui.feature.settings.navigation.navigateToSettings
+import com.h7night.tore.ui.feature.settings.navigation.PermissionsRoute
+import com.h7night.tore.ui.feature.settings.navigation.permissions
 import com.h7night.tore.ui.feature.settings.navigation.settings
 import com.h7night.tore.ui.feature.tags.navigation.navigateToTagManagement
 import com.h7night.tore.ui.feature.tags.navigation.tagManagement
@@ -139,9 +141,15 @@ fun KenkoNavHost(
             onBackupClick = {
                 navController.navigateToBackup(navOptions = singleTopNavOptions)
             },
+            onPermissionsClick = { navController.navigate(PermissionsRoute, singleTopNavOptions) },
             onAboutClick = {
                 navController.navigateToAbout(navOptions = singleTopNavOptions)
             },
+        )
+
+        permissions(
+            onBackPress = navController::popBackStackOnResume,
+            onBackupClick = { navController.navigateToBackup(singleTopNavOptions) },
         )
 
         profile(
