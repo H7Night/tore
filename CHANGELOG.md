@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Check notification, background battery, and backup access in Settings.
-- Upload and restore workout database backups with WebDAV.
+- Upload and restore workout database backups with WebDAV, with an option to save and verify the connection.
 
 ### Changed
 - Set the appearance mode and color style together under Theme.
