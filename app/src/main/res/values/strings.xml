@@ -461,4 +461,6 @@
     <string name="label_backup_permission_help">Choose a folder in Backup &amp; Restore to grant access.</string>
     <string name="label_permission_granted">Granted</string>
     <string name="label_permission_missing">Not granted</string>
+    <string name="label_theme_mode">Appearance mode</string>
+    <string name="label_close">Close</string>
 </resources>

@@ -457,4 +457,6 @@
     <string name="label_backup_permission_help">在备份与恢复中选择文件夹以授权。</string>
     <string name="label_permission_granted">已授权</string>
     <string name="label_permission_missing">未授权</string>
+    <string name="label_theme_mode">显示模式</string>
+    <string name="label_close">关闭</string>
 </resources>

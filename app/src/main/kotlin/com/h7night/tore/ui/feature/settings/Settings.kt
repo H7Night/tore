@@ -31,11 +31,13 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -109,8 +111,7 @@ private fun Settings(
     modifier: Modifier = Modifier,
 ) {
     var showLanguageDialog by remember { mutableStateOf(false) }
-    var showThemeDialog by remember { mutableStateOf(false) }
-    var showColorStyleDialog by remember { mutableStateOf(false) }
+    var themePage by remember { mutableStateOf<ThemePage?>(null) }
 
     val healthPermissionLauncher = rememberLauncherForActivityResult(
         PermissionController.createRequestPermissionResultContract(),
@@ -132,32 +133,62 @@ private fun Settings(
         )
     }
 
-    if (showThemeDialog) {
-        SelectionDialog(
-            title = stringResource(R.string.label_theme),
+    when (themePage) {
+        ThemePage.Options -> AlertDialog(
+            onDismissRequest = { themePage = null },
+            title = { Text(stringResource(R.string.label_theme)) },
+            text = {
+                SettingsGroup {
+                    item {
+                        SettingsRow(
+                            icon = { Icon(painter = KenkoIcons.Lightbulb, contentDescription = null) },
+                            title = stringResource(R.string.label_theme_mode),
+                            value = stringResource(state.selectedTheme.nameRes),
+                            onClick = { themePage = ThemePage.Mode },
+                        )
+                    }
+                    item {
+                        SettingsRow(
+                            icon = { Icon(Icons.Outlined.Palette, contentDescription = null) },
+                            title = stringResource(R.string.label_color_style),
+                            value = stringResource(state.colorPalette.nameRes),
+                            onClick = { themePage = ThemePage.Palette },
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { themePage = null }) {
+                    Text(stringResource(R.string.label_close))
+                }
+            },
+        )
+
+        ThemePage.Mode -> SelectionDialog(
+            title = stringResource(R.string.label_theme_mode),
             items = Theme.entries,
             selected = state.selectedTheme,
             label = { stringResource(it.nameRes) },
             onSelect = { theme ->
                 onSelectTheme(theme)
-                showThemeDialog = false
+                themePage = ThemePage.Options
             },
-            onDismiss = { showThemeDialog = false },
+            onDismiss = { themePage = ThemePage.Options },
         )
-    }
 
-    if (showColorStyleDialog) {
-        SelectionDialog(
+        ThemePage.Palette -> SelectionDialog(
             title = stringResource(R.string.label_color_style),
             items = ColorPalette.entries,
             selected = state.colorPalette,
             label = { stringResource(it.nameRes) },
             onSelect = { palette ->
                 onSelectColorPalette(palette)
-                showColorStyleDialog = false
+                themePage = ThemePage.Options
             },
-            onDismiss = { showColorStyleDialog = false },
+            onDismiss = { themePage = ThemePage.Options },
         )
+
+        null -> Unit
     }
 
     Scaffold(
@@ -197,15 +228,8 @@ private fun Settings(
                         icon = { Icon(painter = KenkoIcons.Lightbulb, contentDescription = null) },
                         title = stringResource(R.string.label_theme),
                         value = stringResource(state.selectedTheme.nameRes),
-                        onClick = { showThemeDialog = true },
-                    )
-                }
-                item {
-                    SettingsRow(
-                        icon = { Icon(imageVector = Icons.Outlined.Palette, contentDescription = null) },
-                        title = stringResource(R.string.label_color_style),
-                        value = stringResource(state.colorPalette.nameRes),
-                        onClick = { showColorStyleDialog = true },
+                        subtitle = stringResource(state.colorPalette.nameRes),
+                        onClick = { themePage = ThemePage.Options },
                     )
                 }
             }
@@ -301,6 +325,8 @@ private fun Settings(
         }
     }
 }
+
+private enum class ThemePage { Options, Mode, Palette }
 
 @Preview
 @Composable
