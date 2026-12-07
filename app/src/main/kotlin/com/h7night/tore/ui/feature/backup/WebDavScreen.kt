@@ -49,16 +49,19 @@ internal fun WebDavScreen(
     onBackPress: () -> Unit,
     viewModel: WebDavViewModel = hiltViewModel(),
 ) {
-    var address by rememberSaveable { mutableStateOf(viewModel.savedAddress) }
-    var username by rememberSaveable { mutableStateOf(viewModel.savedUsername) }
-    var password by remember { mutableStateOf("") }
+    val savedConnection by viewModel.connection.collectAsStateWithLifecycle()
+    val initialConnection = savedConnection ?: return
+    var address by rememberSaveable { mutableStateOf(initialConnection.address) }
+    var username by rememberSaveable { mutableStateOf(initialConnection.username) }
+    var password by remember { mutableStateOf(initialConnection.password) }
+    var confirmSave by rememberSaveable { mutableStateOf(false) }
     var confirmRestore by rememberSaveable { mutableStateOf(false) }
     var confirmUpload by rememberSaveable { mutableStateOf(false) }
     val status by viewModel.status.collectAsStateWithLifecycle()
     val httpStatus by viewModel.httpStatus.collectAsStateWithLifecycle()
     val training by viewModel.trainingState.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
-    val busy = status == WebDavStatus.Uploading || status == WebDavStatus.Restoring
+    val busy = status == WebDavStatus.Saving || status == WebDavStatus.Uploading || status == WebDavStatus.Restoring
     val restartRequired = status == WebDavStatus.RestartRequired
     val navigationBlocked = busy || restartRequired
     val canTransfer = !navigationBlocked && address.isNotBlank()
@@ -67,6 +70,18 @@ internal fun WebDavScreen(
 
     BackHandler(enabled = navigationBlocked) {}
 
+    if (confirmSave) {
+        ConfirmDialog(
+            title = stringResource(R.string.label_webdav_save),
+            message = stringResource(R.string.label_webdav_http_warning),
+            confirmText = stringResource(R.string.label_webdav_save),
+            onConfirm = {
+                confirmSave = false
+                viewModel.save(address, username, password)
+            },
+            onDismiss = { confirmSave = false },
+        )
+    }
     if (confirmUpload) {
         ConfirmDialog(
             title = stringResource(R.string.label_webdav_upload),
@@ -151,6 +166,13 @@ internal fun WebDavScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            OutlinedButton(
+                onClick = {
+                    if (cleartext) confirmSave = true else viewModel.save(address, username, password)
+                },
+                enabled = canTransfer,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.label_webdav_save)) }
             Button(
                 onClick = { confirmUpload = true },
                 enabled = canTransfer,
@@ -176,6 +198,11 @@ internal fun WebDavScreen(
 }
 
 private fun WebDavStatus.messageResource(): Int? = when (this) {
+    WebDavStatus.Saving -> R.string.label_webdav_checking
+    WebDavStatus.Saved -> R.string.label_webdav_saved
+    WebDavStatus.SavedUnverified -> R.string.label_webdav_saved_unverified
+    WebDavStatus.SaveFailed -> R.string.error_webdav_save
+    WebDavStatus.LoadFailed -> R.string.error_webdav_load
     WebDavStatus.Uploading -> R.string.label_backup_in_progress
     WebDavStatus.Restoring -> R.string.label_restore_in_progress
     WebDavStatus.Uploaded -> R.string.label_webdav_uploaded

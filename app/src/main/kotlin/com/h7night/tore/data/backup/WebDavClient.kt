@@ -6,6 +6,7 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URI
+import java.net.URL
 import java.util.Base64
 
 internal class WebDavDestination(
@@ -19,13 +20,15 @@ internal class WebDavDestination(
         throw IllegalArgumentException("Invalid WebDAV URL")
     }
 
-    val backupUrl = directory.let {
+    val directoryUrl = directory.let {
         require(it.scheme.equals("https", true) || it.scheme.equals("http", true))
         require(it.host != null && it.rawUserInfo == null && it.rawQuery == null && it.rawFragment == null)
         require(username.isNotEmpty() || password.isEmpty())
         require(':' !in username)
-        URI(it.toASCIIString().trimEnd('/') + "/tore-backup.zip").toURL()
+        URI(it.toASCIIString().trimEnd('/') + "/").toURL()
     }
+
+    val backupUrl = directoryUrl.toURI().resolve("tore-backup.zip").toURL()
 
     val authorization: String? = username.takeIf(String::isNotEmpty)?.let {
         val encoded = Base64.getEncoder().encodeToString("$it:$password".toByteArray(Charsets.UTF_8))
@@ -37,7 +40,15 @@ internal class WebDavHttpException(val status: Int) : IOException("WebDAV HTTP $
 
 internal object WebDavClient {
     private const val TIMEOUT_MS = 30_000
+    private const val VERIFY_TIMEOUT_MS = 8_000
     private const val MAX_TRANSFER_BYTES = 256L * 1024 * 1024
+
+    fun verify(destination: WebDavDestination) {
+        connect(destination, "GET", destination.directoryUrl, VERIFY_TIMEOUT_MS) {
+            val status = responseCode
+            if (status !in 200..299) throw WebDavHttpException(status)
+        }
+    }
 
     fun upload(destination: WebDavDestination, source: File) {
         if (source.length() > MAX_TRANSFER_BYTES) throw IOException("Backup is too large")
@@ -64,14 +75,16 @@ internal object WebDavClient {
     private inline fun connect(
         destination: WebDavDestination,
         method: String,
+        url: URL = destination.backupUrl,
+        timeoutMillis: Int = TIMEOUT_MS,
         request: HttpURLConnection.() -> Unit,
     ) {
-        val connection = destination.backupUrl.openConnection() as HttpURLConnection
+        val connection = url.openConnection() as HttpURLConnection
         try {
             connection.requestMethod = method
             connection.instanceFollowRedirects = false
-            connection.connectTimeout = TIMEOUT_MS
-            connection.readTimeout = TIMEOUT_MS
+            connection.connectTimeout = timeoutMillis
+            connection.readTimeout = timeoutMillis
             connection.useCaches = false
             destination.authorization?.let { connection.setRequestProperty("Authorization", it) }
             connection.request()

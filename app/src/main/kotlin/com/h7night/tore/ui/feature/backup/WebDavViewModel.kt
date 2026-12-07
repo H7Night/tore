@@ -1,37 +1,43 @@
 package com.h7night.tore.ui.feature.backup
 
-import android.content.Context
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.h7night.tore.data.backup.InvalidWebDavBackupException
 import com.h7night.tore.data.backup.WebDavBackup
+import com.h7night.tore.data.backup.WebDavClient
+import com.h7night.tore.data.backup.WebDavConnection
+import com.h7night.tore.data.backup.WebDavConnectionStore
 import com.h7night.tore.data.backup.WebDavDestination
 import com.h7night.tore.data.backup.WebDavHttpException
+import com.h7night.tore.di.IoDispatcher
 import com.h7night.tore.ui.component.timer.TrainingSessionManager
 import com.h7night.tore.ui.component.timer.TrainingSessionState
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal enum class WebDavStatus {
     Idle, Uploading, Restoring, Uploaded, RestartRequired, InvalidConnection, InvalidBackup,
     ActiveWorkout, AccessDenied, BackupNotFound, ServerError, TransferFailed, InstallFailed,
+    Saving, Saved, SavedUnverified, SaveFailed, LoadFailed,
 }
 
 @HiltViewModel
 internal class WebDavViewModel @Inject constructor(
-    @ApplicationContext context: Context,
+    private val connectionStore: WebDavConnectionStore,
+    @param:IoDispatcher private val io: CoroutineDispatcher,
     private val backup: WebDavBackup,
     private val training: TrainingSessionManager,
 ) : ViewModel() {
 
-    private val connection = context.getSharedPreferences("webdav_connection", Context.MODE_PRIVATE)
-    val savedAddress = connection.getString("address", "").orEmpty()
-    val savedUsername = connection.getString("username", "").orEmpty()
+    private val _connection = MutableStateFlow<WebDavConnection?>(null)
+    val connection = _connection.asStateFlow()
     val trainingState = training.sessionState
 
     private val _status = MutableStateFlow(
@@ -45,27 +51,70 @@ internal class WebDavViewModel @Inject constructor(
     private val _httpStatus = MutableStateFlow<Int?>(null)
     val httpStatus = _httpStatus.asStateFlow()
 
+    init {
+        viewModelScope.launch {
+            _connection.value = try {
+                withContext(io) { connectionStore.load() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (_status.value == WebDavStatus.Idle) _status.value = WebDavStatus.LoadFailed
+                WebDavConnection()
+            }
+        }
+    }
+
+    fun save(address: String, username: String, password: String) {
+        if (operationInProgress()) return
+        val destination = validatedDestination(address, username, password) ?: return
+        _status.value = WebDavStatus.Saving
+        viewModelScope.launch {
+            try {
+                withContext(io) { connectionStore.save(address, username, password) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _status.value = WebDavStatus.SaveFailed
+                return@launch
+            }
+            _status.value = try {
+                withContext(io) { WebDavClient.verify(destination) }
+                WebDavStatus.Saved
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val response = if (e is WebDavHttpException) "HTTP ${e.status}" else e.javaClass.simpleName
+                Log.w("WebDavConnection", "Directory verification failed: $response")
+                WebDavStatus.SavedUnverified
+            }
+        }
+    }
+
+    private fun operationInProgress(): Boolean = when (_status.value) {
+        WebDavStatus.Saving, WebDavStatus.Uploading, WebDavStatus.Restoring, WebDavStatus.RestartRequired -> true
+        else -> false
+    }
+
+    private fun validatedDestination(address: String, username: String, password: String): WebDavDestination? =
+        try {
+            WebDavDestination(address, username, password)
+        } catch (_: IllegalArgumentException) {
+            _status.value = WebDavStatus.InvalidConnection
+            null
+        }
+
     fun transfer(address: String, username: String, password: String, restore: Boolean) {
-        if (_status.value in setOf(WebDavStatus.Uploading, WebDavStatus.Restoring, WebDavStatus.RestartRequired)) return
+        if (operationInProgress()) return
         if (restore && trainingState.value is TrainingSessionState.Active) {
             _status.value = WebDavStatus.ActiveWorkout
             return
         }
-        val destination = try {
-            WebDavDestination(address, username, password)
-        } catch (_: IllegalArgumentException) {
-            _status.value = WebDavStatus.InvalidConnection
-            return
-        }
+        val destination = validatedDestination(address, username, password) ?: return
 
         _status.value = if (restore) WebDavStatus.Restoring else WebDavStatus.Uploading
         viewModelScope.launch {
             try {
                 if (restore) backup.prepareRestore(destination) else backup.upload(destination)
-                connection.edit()
-                    .putString("address", address.trim())
-                    .putString("username", username)
-                    .apply()
                 _status.value = if (restore) WebDavStatus.RestartRequired else WebDavStatus.Uploaded
             } catch (e: CancellationException) {
                 throw e
