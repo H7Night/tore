@@ -34,7 +34,13 @@ internal class WebDavViewModel @Inject constructor(
     val savedUsername = connection.getString("username", "").orEmpty()
     val trainingState = training.sessionState
 
-    private val _status = MutableStateFlow(if (backup.startupRestoreFailed) WebDavStatus.InstallFailed else WebDavStatus.Idle)
+    private val _status = MutableStateFlow(
+        when {
+            backup.startupRestoreFailed -> WebDavStatus.InstallFailed
+            backup.isRestorePending -> WebDavStatus.RestartRequired
+            else -> WebDavStatus.Idle
+        },
+    )
     val status = _status.asStateFlow()
     private val _httpStatus = MutableStateFlow<Int?>(null)
     val httpStatus = _httpStatus.asStateFlow()

@@ -13,7 +13,6 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
-import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -30,6 +29,7 @@ internal class WebDavBackup @Inject constructor(
 ) {
     private val databaseFile get() = context.getDatabasePath(DATABASE_NAME)
     private val pendingDatabase get() = databaseFile.resolveSibling("tore-webdav-restore.db")
+    val isRestorePending get() = pendingDatabase.exists()
     var startupRestoreFailed = false
         private set
 
@@ -51,8 +51,7 @@ internal class WebDavBackup @Inject constructor(
             val archive = File(directory, "download.zip")
             WebDavClient.download(destination, archive)
             val restoredDatabase = try {
-                extractDatabase(archive, directory)
-                validateDatabase(File(directory, DATABASE_NAME))
+                validateDatabase(extractDatabaseBackup(archive, directory))
             } catch (e: Exception) {
                 throw InvalidWebDavBackupException(e)
             }
@@ -69,8 +68,12 @@ internal class WebDavBackup @Inject constructor(
      * checkpointed SQLite database, so a single rename installs it.
      */
     fun applyPendingRestore() {
-        if (!pendingDatabase.exists()) return
+        if (!isRestorePending) return
+        val applyingDatabase = pendingDatabase.resolveSibling("tore-webdav-applying.db")
         try {
+            // Consume the pending restore before attempting to install it. A failed
+            // install must not overwrite newer workouts on a later launch.
+            Files.move(pendingDatabase.toPath(), applyingDatabase.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
             if (databaseFile.exists()) {
                 SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
                     db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use {
@@ -80,38 +83,13 @@ internal class WebDavBackup @Inject constructor(
             }
             Files.deleteIfExists(databaseFile.resolveSibling("$DATABASE_NAME-wal").toPath())
             Files.deleteIfExists(databaseFile.resolveSibling("$DATABASE_NAME-shm").toPath())
-            Files.move(pendingDatabase.toPath(), databaseFile.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
+            Files.move(applyingDatabase.toPath(), databaseFile.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
         } catch (e: Exception) {
             Log.e("WebDavBackup", "Unable to install the staged backup", e)
             startupRestoreFailed = true
+        } finally {
+            applyingDatabase.delete()
         }
-    }
-
-    private fun extractDatabase(archive: File, directory: File) {
-        val extracted = mutableSetOf<String>()
-        ZipInputStream(archive.inputStream().buffered()).use { zip ->
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                require(!entry.isDirectory && extracted.add(entry.name))
-                when (entry.name) {
-                    DATABASE_NAME, "$DATABASE_NAME-wal" -> {
-                        File(directory, entry.name).outputStream().buffered().use { output ->
-                            zip.copyWithinLimit(output, MAX_DATABASE_ENTRY_BYTES)
-                        }
-                    }
-                    // Local Tore backups can also contain settings and a disposable WAL index.
-                    "$DATABASE_NAME-shm", "settings.preferences_pb" ->
-                        zip.copyWithinLimit(DiscardOutput, MAX_DATABASE_ENTRY_BYTES)
-                    else -> error("Unexpected backup entry")
-                }
-                zip.closeEntry()
-            }
-        }
-        val restoredDatabase = File(directory, DATABASE_NAME)
-        require(restoredDatabase.length() >= SQLITE_HEADER_SIZE)
-        val header = ByteArray(SQLITE_HEADER_SIZE)
-        restoredDatabase.inputStream().use { require(it.read(header) == header.size) }
-        require(header.contentEquals("SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)))
     }
 
     private fun validateDatabase(file: File): File {
@@ -131,15 +109,5 @@ internal class WebDavBackup @Inject constructor(
             candidate.close()
         }
         return file
-    }
-
-    private object DiscardOutput : java.io.OutputStream() {
-        override fun write(value: Int) = Unit
-        override fun write(buffer: ByteArray, offset: Int, length: Int) = Unit
-    }
-
-    private companion object {
-        const val MAX_DATABASE_ENTRY_BYTES = 512L * 1024 * 1024
-        const val SQLITE_HEADER_SIZE = 16
     }
 }
