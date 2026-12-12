@@ -49,7 +49,6 @@ class TimerService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
-        timerManager.registerService(this)
     }
 
     private val serviceScope = CoroutineScope(Dispatchers.Default + Job())
@@ -58,23 +57,17 @@ class TimerService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> {
-                val notification = buildNotification(0)
+                val notification = buildNotification(timerManager.currentElapsedSeconds())
                 startForeground(NOTIFICATION_ID, notification)
                 startTicker()
             }
-            ACTION_STOP -> {
-                tickerJob?.cancel()
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
-            }
         }
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
-        timerManager.unregisterService()
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -83,7 +76,7 @@ class TimerService : Service() {
         tickerJob?.cancel()
         tickerJob = serviceScope.launch {
             while (isActive) {
-                val elapsed = timerManager.elapsedSeconds.value
+                val elapsed = timerManager.currentElapsedSeconds()
                 updateNotification(elapsed)
                 delay(AppConstants.TIMER_TICK_MILLIS)
             }
@@ -130,7 +123,6 @@ class TimerService : Service() {
         const val CHANNEL_ID = "kenko_timer"
         const val NOTIFICATION_ID = 1001
         const val ACTION_START = "com.h7night.tore.TIMER_START"
-        const val ACTION_STOP = "com.h7night.tore.TIMER_STOP"
 
         fun start(context: Context) {
             context.startForegroundService(Intent(context, TimerService::class.java).apply {
@@ -139,9 +131,7 @@ class TimerService : Service() {
         }
 
         fun stop(context: Context) {
-            context.startService(Intent(context, TimerService::class.java).apply {
-                action = ACTION_STOP
-            })
+            context.stopService(Intent(context, TimerService::class.java))
         }
 
         fun formatTime(seconds: Long): String {

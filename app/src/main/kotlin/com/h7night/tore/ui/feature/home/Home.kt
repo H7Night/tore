@@ -59,6 +59,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
@@ -78,7 +79,8 @@ import com.h7night.tore.ui.component.timer.TimerCard
 import com.h7night.tore.ui.component.timer.TimerService
 import com.h7night.tore.ui.component.timer.TimerState
 import com.h7night.tore.ui.component.timer.TrainingSessionState
-import com.h7night.tore.ui.component.timer.rememberNotificationPermissionState
+import com.h7night.tore.ui.component.timer.openWorkoutNotificationSettings
+import com.h7night.tore.ui.component.timer.rememberWorkoutNotifications
 import com.h7night.tore.ui.feature.session.AddSetSheet
 import com.h7night.tore.ui.feature.session.ExerciseSearchDialog
 import com.h7night.tore.ui.extension.normalizeInt
@@ -104,7 +106,31 @@ fun Home(
     val availablePlanDays by viewModel.availablePlanDays.collectAsStateWithLifecycle()
     val planDayTitles by viewModel.planDayTitles.collectAsStateWithLifecycle()
     val weeklySummary by viewModel.weeklySummary.collectAsStateWithLifecycle()
-    val notifState = rememberNotificationPermissionState()
+    val notification = rememberWorkoutNotifications()
+    val context = LocalContext.current
+    var showNotificationPrompt by remember { mutableStateOf(false) }
+
+    if (showNotificationPrompt) {
+        AlertDialog(
+            onDismissRequest = { showNotificationPrompt = false },
+            title = { Text(stringResource(R.string.label_workout_notifications)) },
+            text = { Text(stringResource(R.string.label_notification_rationale)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showNotificationPrompt = false
+                    context.openWorkoutNotificationSettings(
+                        channel = notification.appEnabled && !notification.channelEnabled,
+                    )
+                }) { Text(stringResource(R.string.label_open_notification_settings)) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showNotificationPrompt = false
+                    viewModel.startWorkout()
+                }) { Text(stringResource(R.string.label_continue_workout)) }
+            },
+        )
+    }
 
     var showEndConfirm by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
@@ -236,39 +262,16 @@ fun Home(
                     hasAccumulatedTime = state.timerState == TimerState.IDLE && timerSeconds > 0,
                     hasSets = state.isSessionStarted,
                     showStart = !state.isTodayEmpty,
-                    onStart = viewModel::startWorkout,
+                    onStart = {
+                        if (notification.enabled) viewModel.startWorkout()
+                        else showNotificationPrompt = true
+                    },
                     onPause = viewModel::pauseWorkout,
                     onResume = viewModel::resumeWorkout,
                     onEnd = { showEndConfirm = true },
                     onReset = { showResetConfirm = true },
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 )
-
-                if (!notifState.granted) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            painter = KenkoIcons.Info,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.label_notification_rationale),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f),
-                        )
-                        TextButton(onClick = notifState.request) {
-                            Text(stringResource(R.string.label_enable))
-                        }
-                    }
-                }
 
                 when (state.trainingState) {
                     is TrainingSessionState.Idle,

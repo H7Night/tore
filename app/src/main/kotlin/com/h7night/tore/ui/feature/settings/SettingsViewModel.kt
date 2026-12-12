@@ -23,13 +23,8 @@ import com.h7night.tore.data.backup.BackupManager
 import com.h7night.tore.data.backup.BackupResult
 import com.h7night.tore.data.export.ExportManager
 import com.h7night.tore.data.export.ExportOptions
-import com.h7night.tore.data.health.HealthConnectManager
 import com.h7night.tore.data.repository.SessionRepo
-import com.h7night.tore.domain.health.excludingActiveSession
-import com.h7night.tore.domain.health.toHealthExerciseSession
 import com.h7night.tore.domain.model.settings.BackupInterval
-import com.h7night.tore.ui.component.timer.TrainingSessionManager
-import com.h7night.tore.ui.component.timer.TrainingSessionState
 import com.h7night.tore.domain.model.settings.ColorPalette
 import com.h7night.tore.domain.model.settings.Language
 import com.h7night.tore.domain.model.settings.Theme
@@ -44,7 +39,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -55,24 +49,17 @@ class SettingsViewModel @Inject constructor(
     private val backupManager: BackupManager,
     private val exportManager: ExportManager,
     private val sessionRepo: SessionRepo,
-    private val healthConnectManager: HealthConnectManager,
-    private val trainingSessionManager: TrainingSessionManager,
 ) : KenkoViewModel() {
 
     private val earliestSessionDate: Flow<LocalDate?> = sessionRepo.earliestSessionDate
 
     private val _backupState = MutableStateFlow(BackupState())
 
-    private val _healthSyncCount = MutableStateFlow<Int?>(null)
-
-    private val healthConnectAvailable = healthConnectManager.isAvailable()
-
     val state: StateFlow<SettingsUiData> = combine(
         repo.stream,
         _backupState,
         earliestSessionDate,
-        _healthSyncCount,
-    ) { settings, backupState, earliestDate, healthSyncCount ->
+    ) { settings, backupState, earliestDate ->
         SettingsUiData(
             selectedTheme = settings.theme,
             backupUri = settings.backupUri,
@@ -84,10 +71,6 @@ class SettingsViewModel @Inject constructor(
             backupMessage = backupState.message,
             language = settings.language,
             bodyWeightEnabled = settings.bodyWeightEnabled,
-            healthConnectEnabled = settings.healthConnectEnabled,
-            healthConnectAvailable = healthConnectAvailable,
-            healthConnectPermissions = healthConnectManager.permissions,
-            healthConnectSyncCount = healthSyncCount,
             colorPalette = settings.colorPalette,
             earliestSessionDate = earliestDate,
         )
@@ -103,10 +86,6 @@ class SettingsViewModel @Inject constructor(
             backupMessage = null,
             language = Language.System,
             bodyWeightEnabled = true,
-            healthConnectEnabled = false,
-            healthConnectAvailable = false,
-            healthConnectPermissions = emptySet(),
-            healthConnectSyncCount = null,
             colorPalette = ColorPalette.Dynamic,
             earliestSessionDate = null,
         ),
@@ -133,32 +112,6 @@ class SettingsViewModel @Inject constructor(
     fun updateColorPalette(palette: ColorPalette) {
         launchCatching {
             repo.setColorPalette(palette)
-        }
-    }
-
-    fun updateHealthConnectEnabled(enabled: Boolean) {
-        launchCatching {
-            repo.setHealthConnectEnabled(enabled)
-            if (enabled) syncHealthConnect()
-        }
-    }
-
-    fun onHealthPermissionsResult(granted: Boolean) {
-        launchCatching {
-            repo.setHealthConnectEnabled(granted)
-            if (granted) syncHealthConnect()
-        }
-    }
-
-    fun syncHealthConnect() {
-        launchCatching {
-            if (!healthConnectManager.hasAllPermissions()) return@launchCatching
-            val activeSessionId =
-                (trainingSessionManager.sessionState.value as? TrainingSessionState.Active)?.sessionId
-            val dtos = sessionRepo.stream.first()
-                .excludingActiveSession(activeSessionId)
-                .mapNotNull { it.toHealthExerciseSession(it.performExercises.map { ex -> ex.name }) }
-            _healthSyncCount.value = healthConnectManager.syncAll(dtos)
         }
     }
 
@@ -292,10 +245,6 @@ data class SettingsUiData(
     val backupMessage: BackupMessage?,
     val language: Language,
     val bodyWeightEnabled: Boolean,
-    val healthConnectEnabled: Boolean,
-    val healthConnectAvailable: Boolean,
-    val healthConnectPermissions: Set<String>,
-    val healthConnectSyncCount: Int?,
     val colorPalette: ColorPalette,
     val earliestSessionDate: LocalDate?,
 )

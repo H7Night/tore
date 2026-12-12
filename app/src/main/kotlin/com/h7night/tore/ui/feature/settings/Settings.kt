@@ -15,7 +15,6 @@
 
 package com.h7night.tore.ui.feature.settings
 
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -27,14 +26,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -46,7 +49,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h7night.tore.R
 import com.h7night.tore.domain.model.settings.BackupInterval
@@ -68,6 +70,8 @@ fun Settings(
     onBackPress: () -> Unit,
     onTagManagementClick: () -> Unit,
     onBackupClick: () -> Unit,
+    onPermissionsClick: () -> Unit,
+    onWebDavClick: () -> Unit,
     onAboutClick: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -77,12 +81,11 @@ fun Settings(
         onSelectTheme = viewModel::updateTheme,
         onSelectColorPalette = viewModel::updateColorPalette,
         onToggleBodyWeight = viewModel::updateBodyWeightEnabled,
-        onToggleHealthConnect = viewModel::updateHealthConnectEnabled,
-        onHealthPermissionsResult = viewModel::onHealthPermissionsResult,
-        onSyncHealthConnect = viewModel::syncHealthConnect,
         onBackPress = onBackPress,
         onTagManagementClick = onTagManagementClick,
         onBackupClick = onBackupClick,
+        onPermissionsClick = onPermissionsClick,
+        onWebDavClick = onWebDavClick,
         onAboutClick = onAboutClick,
     )
 }
@@ -95,24 +98,16 @@ private fun Settings(
     onSelectTheme: (Theme) -> Unit,
     onSelectColorPalette: (ColorPalette) -> Unit,
     onToggleBodyWeight: (Boolean) -> Unit,
-    onToggleHealthConnect: (Boolean) -> Unit,
-    onHealthPermissionsResult: (Boolean) -> Unit,
-    onSyncHealthConnect: () -> Unit,
     onBackPress: () -> Unit,
     onTagManagementClick: () -> Unit,
     onBackupClick: () -> Unit,
+    onPermissionsClick: () -> Unit,
+    onWebDavClick: () -> Unit,
     onAboutClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showLanguageDialog by remember { mutableStateOf(false) }
-    var showThemeDialog by remember { mutableStateOf(false) }
-    var showColorStyleDialog by remember { mutableStateOf(false) }
-
-    val healthPermissionLauncher = rememberLauncherForActivityResult(
-        PermissionController.createRequestPermissionResultContract(),
-    ) { granted ->
-        onHealthPermissionsResult(granted.containsAll(state.healthConnectPermissions))
-    }
+    var themePage by remember { mutableStateOf<ThemePage?>(null) }
 
     if (showLanguageDialog) {
         SelectionDialog(
@@ -128,32 +123,62 @@ private fun Settings(
         )
     }
 
-    if (showThemeDialog) {
-        SelectionDialog(
-            title = stringResource(R.string.label_theme),
+    when (themePage) {
+        ThemePage.Options -> AlertDialog(
+            onDismissRequest = { themePage = null },
+            title = { Text(stringResource(R.string.label_theme)) },
+            text = {
+                SettingsGroup {
+                    item {
+                        SettingsRow(
+                            icon = { Icon(painter = KenkoIcons.Lightbulb, contentDescription = null) },
+                            title = stringResource(R.string.label_theme_mode),
+                            value = stringResource(state.selectedTheme.nameRes),
+                            onClick = { themePage = ThemePage.Mode },
+                        )
+                    }
+                    item {
+                        SettingsRow(
+                            icon = { Icon(Icons.Outlined.Palette, contentDescription = null) },
+                            title = stringResource(R.string.label_color_style),
+                            value = stringResource(state.colorPalette.nameRes),
+                            onClick = { themePage = ThemePage.Palette },
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { themePage = null }) {
+                    Text(stringResource(R.string.label_close))
+                }
+            },
+        )
+
+        ThemePage.Mode -> SelectionDialog(
+            title = stringResource(R.string.label_theme_mode),
             items = Theme.entries,
             selected = state.selectedTheme,
             label = { stringResource(it.nameRes) },
             onSelect = { theme ->
                 onSelectTheme(theme)
-                showThemeDialog = false
+                themePage = ThemePage.Options
             },
-            onDismiss = { showThemeDialog = false },
+            onDismiss = { themePage = ThemePage.Options },
         )
-    }
 
-    if (showColorStyleDialog) {
-        SelectionDialog(
+        ThemePage.Palette -> SelectionDialog(
             title = stringResource(R.string.label_color_style),
             items = ColorPalette.entries,
             selected = state.colorPalette,
             label = { stringResource(it.nameRes) },
             onSelect = { palette ->
                 onSelectColorPalette(palette)
-                showColorStyleDialog = false
+                themePage = ThemePage.Options
             },
-            onDismiss = { showColorStyleDialog = false },
+            onDismiss = { themePage = ThemePage.Options },
         )
+
+        null -> Unit
     }
 
     Scaffold(
@@ -193,20 +218,20 @@ private fun Settings(
                         icon = { Icon(painter = KenkoIcons.Lightbulb, contentDescription = null) },
                         title = stringResource(R.string.label_theme),
                         value = stringResource(state.selectedTheme.nameRes),
-                        onClick = { showThemeDialog = true },
-                    )
-                }
-                item {
-                    SettingsRow(
-                        icon = { Icon(imageVector = Icons.Outlined.Palette, contentDescription = null) },
-                        title = stringResource(R.string.label_color_style),
-                        value = stringResource(state.colorPalette.nameRes),
-                        onClick = { showColorStyleDialog = true },
+                        subtitle = stringResource(state.colorPalette.nameRes),
+                        onClick = { themePage = ThemePage.Options },
                     )
                 }
             }
 
             SettingsGroup(title = stringResource(R.string.label_settings_system)) {
+                item {
+                    SettingsRow(
+                        icon = { Icon(Icons.Default.Notifications, contentDescription = null) },
+                        title = stringResource(R.string.label_permissions),
+                        onClick = onPermissionsClick,
+                    )
+                }
                 item {
                     SwitchSettingsRow(
                         icon = { Icon(painter = KenkoIcons.Person, contentDescription = null) },
@@ -216,35 +241,7 @@ private fun Settings(
                         onCheckedChange = onToggleBodyWeight,
                     )
                 }
-                if (state.healthConnectAvailable) {
-                    item {
-                        SwitchSettingsRow(
-                            icon = { Icon(imageVector = Icons.Default.Favorite, contentDescription = null) },
-                            title = stringResource(R.string.label_health_connect),
-                            subtitle = stringResource(R.string.label_health_connect_sync),
-                            checked = state.healthConnectEnabled,
-                            onCheckedChange = { checked ->
-                                if (checked) {
-                                    healthPermissionLauncher.launch(state.healthConnectPermissions)
-                                } else {
-                                    onToggleHealthConnect(false)
-                                }
-                            },
-                        )
-                    }
-                    if (state.healthConnectEnabled) {
-                        item {
-                            SettingsRow(
-                                icon = { Icon(imageVector = Icons.Default.Refresh, contentDescription = null) },
-                                title = stringResource(R.string.label_health_connect_sync_now),
-                                value = state.healthConnectSyncCount?.let {
-                                    stringResource(R.string.label_health_connect_synced, it)
-                                },
-                                onClick = onSyncHealthConnect,
-                            )
-                        }
-                    }
-                }
+
             }
 
             SettingsGroup(title = stringResource(R.string.label_settings_data)) {
@@ -276,6 +273,13 @@ private fun Settings(
                         onClick = onBackupClick,
                     )
                 }
+                item {
+                    SettingsRow(
+                        icon = { Icon(Icons.Default.CloudUpload, contentDescription = null) },
+                        title = stringResource(R.string.label_webdav),
+                        onClick = onWebDavClick,
+                    )
+                }
             }
 
             SettingsGroup {
@@ -290,6 +294,8 @@ private fun Settings(
         }
     }
 }
+
+private enum class ThemePage { Options, Mode, Palette }
 
 @Preview
 @Composable
@@ -307,10 +313,6 @@ private fun SettingsPreview() {
                 backupMessage = null,
                 language = Language.System,
                 bodyWeightEnabled = true,
-                healthConnectEnabled = false,
-                healthConnectAvailable = false,
-                healthConnectPermissions = emptySet(),
-                healthConnectSyncCount = null,
                 colorPalette = ColorPalette.Dynamic,
                 earliestSessionDate = null,
             ),
@@ -318,12 +320,11 @@ private fun SettingsPreview() {
             onSelectTheme = {},
             onSelectColorPalette = {},
             onToggleBodyWeight = {},
-            onToggleHealthConnect = {},
-            onHealthPermissionsResult = {},
-            onSyncHealthConnect = {},
             onBackPress = {},
             onTagManagementClick = {},
             onBackupClick = {},
+            onPermissionsClick = {},
+            onWebDavClick = {},
             onAboutClick = {},
         )
     }

@@ -10,12 +10,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Add 14 Mihon color palettes with light and dark variants and a scrollable color-style picker.
 - Prefill new sets with the latest weight and repetitions at or before the workout date.
+- Check notification, background battery, and backup access in Settings.
+- Upload and restore workout database backups with WebDAV, with an option to save and verify the connection.
 
 ### Changed
 - Use explicit weighted and bodyweight controls, preserving the additional load when switching modes.
+- Set the appearance mode and color style together under Theme.
+
+### Fixed
+- Keep workout duration accurate through screen lock and Android deep sleep.
 
 ### Removed
 - Remove per-exercise progress statistics from the exercise list.
+- Remove Health Connect workout sync and its permissions.
 
 ## [2.0.1] - 2026-11-14
 

@@ -16,10 +16,12 @@
 package com.h7night.tore.ui.component.timer
 
 import android.content.Context
+import android.os.SystemClock
+import com.h7night.tore.di.ApplicationScope
+import com.h7night.tore.utils.AppConstants
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import com.h7night.tore.utils.AppConstants
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,7 +40,7 @@ enum class TimerState {
 @Singleton
 class TimerManager @Inject constructor(
     @ApplicationContext private val context: Context,
-    @com.h7night.tore.di.ApplicationScope private val scope: CoroutineScope,
+    @ApplicationScope private val scope: CoroutineScope,
 ) {
 
     private val _state = MutableStateFlow(TimerState.IDLE)
@@ -47,76 +49,68 @@ class TimerManager @Inject constructor(
     private val _elapsedSeconds = MutableStateFlow(0L)
     val elapsedSeconds: StateFlow<Long> = _elapsedSeconds.asStateFlow()
 
+    private val clock = WorkoutClock(SystemClock::elapsedRealtime)
     private var tickerJob: Job? = null
 
-    private var service: TimerService? = null
-
-    fun registerService(service: TimerService) {
-        this.service = service
-    }
-
-    fun unregisterService() {
-        this.service = null
-    }
-
+    @Synchronized
     fun start() {
-        if (_state.value == TimerState.RUNNING) return
-        if (_state.value == TimerState.IDLE) {
-            _elapsedSeconds.value = 0L
-        }
-        _state.value = TimerState.RUNNING
-        TimerService.start(context)
-        startTicker()
+        if (_state.value == TimerState.PAUSED) resume() else startWithDuration(0L)
     }
 
+    @Synchronized
     fun startWithDuration(initialSeconds: Long) {
         if (_state.value == TimerState.RUNNING) return
-        _elapsedSeconds.value = initialSeconds
+        clock.start(initialSeconds)
+        currentElapsedSeconds()
         _state.value = TimerState.RUNNING
         TimerService.start(context)
         startTicker()
     }
 
+    @Synchronized
     fun pause() {
         if (_state.value != TimerState.RUNNING) return
+        clock.pause()
+        currentElapsedSeconds()
         _state.value = TimerState.PAUSED
         tickerJob?.cancel()
     }
 
+    @Synchronized
     fun resume() {
         if (_state.value != TimerState.PAUSED) return
+        clock.start()
         _state.value = TimerState.RUNNING
         TimerService.start(context)
         startTicker()
     }
 
+    @Synchronized
     fun stop() {
         _state.value = TimerState.IDLE
         tickerJob?.cancel()
         tickerJob = null
-        _elapsedSeconds.value = 0L
+        clock.pause()
+        setElapsedSeconds(0L)
         TimerService.stop(context)
     }
 
-    fun forceStop() {
-        _state.value = TimerState.IDLE
-        tickerJob?.cancel()
-        tickerJob = null
-        _elapsedSeconds.value = 0L
+    @Synchronized
+    fun setElapsedSeconds(seconds: Long) {
+        clock.set(seconds)
+        currentElapsedSeconds()
     }
 
-    fun setElapsedSeconds(seconds: Long) {
-        _elapsedSeconds.value = seconds
-    }
+    @Synchronized
+    fun currentElapsedSeconds(): Long =
+        clock.elapsedSeconds().also { _elapsedSeconds.value = it }
 
     private fun startTicker() {
         tickerJob?.cancel()
         tickerJob = scope.launch {
             while (isActive) {
                 delay(AppConstants.TIMER_TICK_MILLIS)
-                if (_state.value == TimerState.RUNNING) {
-                    _elapsedSeconds.value = _elapsedSeconds.value + 1
-                }
+                currentElapsedSeconds()
             }
         }
     }
