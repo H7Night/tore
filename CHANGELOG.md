@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Keep workout duration accurate through screen lock and Android deep sleep.
+- Bypass the network HTTP proxy for loopback and LAN WebDAV targets, so uploads stop failing with HTTP 502 on phones that proxy internet traffic.
 
 ### Removed
 - Remove per-exercise progress statistics from the exercise list.

@@ -5,6 +5,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.HttpURLConnection
+import java.net.Proxy
 import java.net.URI
 import java.net.URL
 import java.util.Base64
@@ -72,6 +73,16 @@ internal object WebDavClient {
         }
     }
 
+    private fun openConnection(url: URL): HttpURLConnection =
+        when {
+            // Android applies the network's system HTTP proxy to every HttpURLConnection. When the
+            // phone routes internet traffic through a proxy (an HTTP proxy set on the Wi-Fi network,
+            // or a tunnel app on loopback), requests to loopback/LAN WebDAV targets cannot be
+            // resolved by that proxy and come back as 502. Local targets connect directly instead.
+            isLocalHost(url.host) -> url.openConnection(Proxy.NO_PROXY)
+            else -> url.openConnection()
+        } as HttpURLConnection
+
     private inline fun connect(
         destination: WebDavDestination,
         method: String,
@@ -79,7 +90,7 @@ internal object WebDavClient {
         timeoutMillis: Int = TIMEOUT_MS,
         request: HttpURLConnection.() -> Unit,
     ) {
-        val connection = url.openConnection() as HttpURLConnection
+        val connection = openConnection(url)
         try {
             connection.requestMethod = method
             connection.instanceFollowRedirects = false
@@ -104,4 +115,33 @@ internal fun InputStream.copyWithinLimit(output: OutputStream, limit: Long) {
         if (total > limit) throw IOException("Backup is too large")
         output.write(buffer, 0, count)
     }
+}
+
+/**
+ * True for loopback, link-local, and RFC 1918 addresses, plus single-label host names such as
+ * `nas`. Those targets are reachable without the network's proxy, and routing them through it
+ * fails on phones that proxy internet traffic.
+ */
+internal fun isLocalHost(host: String): Boolean {
+    val normalized = host.trim('[', ']').lowercase()
+    if (normalized.isEmpty()) return false
+    if (normalized == "localhost" || normalized.endsWith(".localhost")) return true
+    if (':' in normalized) {
+        return normalized == "::1" ||
+            normalized.startsWith("fc") ||
+            normalized.startsWith("fd") ||
+            normalized.startsWith("fe80")
+    }
+    val octets = normalized.split('.').map(String::toIntOrNull)
+    if (octets.size != 4 || octets.any { it == null || it !in 0..255 }) {
+        // Not an IPv4 literal: treat a single-label name as a LAN host name.
+        return '.' !in normalized
+    }
+    val first = octets[0]!!
+    val second = octets[1]!!
+    return first == 127 ||
+        first == 10 ||
+        (first == 192 && second == 168) ||
+        (first == 172 && second in 16..31) ||
+        (first == 169 && second == 254)
 }

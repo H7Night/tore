@@ -5,7 +5,9 @@ import java.io.IOException
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class WebDavClientTest {
     @Test
@@ -38,5 +40,31 @@ class WebDavClientTest {
         assertFailsWith<IOException> {
             "too large".byteInputStream().copyWithinLimit(output, 4)
         }
+    }
+
+    @Test
+    fun `bypasses the system proxy only for loopback and LAN targets`() {
+        listOf(
+            "127.0.0.1",
+            "127.10.0.2",
+            "localhost",
+            "nas",
+            "192.168.50.29",
+            "10.0.0.5",
+            "172.20.3.4",
+            "169.254.1.1",
+            "::1",
+            "[::1]",
+            "fd00::1",
+            "fe80::1",
+        ).forEach { assertTrue(isLocalHost(it), "$it should bypass the proxy") }
+
+        listOf(
+            "example.com",
+            "webdav.example.com",
+            "8.8.8.8",
+            "172.32.0.1",
+            "192.169.0.1",
+        ).forEach { assertFalse(isLocalHost(it), "$it should use the system proxy") }
     }
 }
