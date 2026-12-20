@@ -33,7 +33,6 @@ internal class WebDavViewModel @Inject constructor(
     private val connectionStore: WebDavConnectionStore,
     @param:IoDispatcher private val io: CoroutineDispatcher,
     private val backup: WebDavBackup,
-    private val webDavClient: WebDavClient,
     private val training: TrainingSessionManager,
 ) : ViewModel() {
 
@@ -79,7 +78,7 @@ internal class WebDavViewModel @Inject constructor(
                 return@launch
             }
             _status.value = try {
-                withContext(io) { webDavClient.verify(destination) }
+                withContext(io) { WebDavClient.verify(destination) }
                 WebDavStatus.Saved
             } catch (e: CancellationException) {
                 throw e
