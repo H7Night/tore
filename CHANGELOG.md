@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Refresh the Home timer and workout record when the date changes, so yesterday's finish time does not appear today.
 - Keep the next scheduled training day when today's workout uses a different day from the plan.
 
+### Removed
+- Remove the scheduled backup frequency setting and automatic backups; manual backup and restore remain available.
+
 ## [2.0.1] - 2026-11-14
 
 ### Fixed
