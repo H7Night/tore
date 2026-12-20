@@ -95,10 +95,6 @@ class DatastoreSettingsRepo @Inject constructor(
         BODY_WEIGHT_ENABLED.update(enabled)
     }
 
-    override suspend fun setHealthConnectEnabled(enabled: Boolean) {
-        HEALTH_CONNECT_ENABLED.update(enabled)
-    }
-
     override suspend fun setColorPalette(palette: ColorPalette) {
         COLOR_PALETTE.update(palette.name)
     }
@@ -117,10 +113,15 @@ class DatastoreSettingsRepo @Inject constructor(
         val lastBackupTime = preferences[LAST_BACKUP_TIME_SECONDS]
         val language = preferences[LANGUAGE] ?: Language.System.name
         val bodyWeightEnabled = preferences[BODY_WEIGHT_ENABLED] ?: true
-        val healthConnectEnabled = preferences[HEALTH_CONNECT_ENABLED] ?: false
         val colorPalette = preferences[COLOR_PALETTE]
-            ?.let { runCatching { ColorPalette.valueOf(it) }.getOrNull() }
-            ?: ColorPalette.Material
+            ?.let { stored -> when (stored) {
+                "Material" -> ColorPalette.Dynamic
+                "Blue", "Ocean", "TidalWave" -> ColorPalette.TidalSeed
+                "Green" -> ColorPalette.Emerald
+                "Pink" -> ColorPalette.StrawberrySeed
+                "Monochrome", "Mihon", "MihonMonochrome", "MidnightDusk", "Strawberry", "YinYang", "Catppuccin", "GreenApple", "Nord", "Tako", "TealTurquoise", "TokyoNight", "Yotsuba" -> ColorPalette.Dynamic
+                else -> runCatching { ColorPalette.valueOf(stored) }.getOrNull()
+            } } ?: ColorPalette.Dynamic
         return Settings(
             isOnboardingDone = isOnboardingDone,
             theme = Theme.valueOf(theme),
@@ -129,7 +130,6 @@ class DatastoreSettingsRepo @Inject constructor(
             lastBackupTime = lastBackupTime?.let { Instant.fromEpochSeconds(it) },
             language = Language.valueOf(language),
             bodyWeightEnabled = bodyWeightEnabled,
-            healthConnectEnabled = healthConnectEnabled,
             colorPalette = colorPalette,
         )
     }
@@ -145,8 +145,6 @@ class DatastoreSettingsRepo @Inject constructor(
         val LANGUAGE: Preferences.Key<String> = stringPreferencesKey("language")
         val BODY_WEIGHT_ENABLED: Preferences.Key<Boolean> =
             booleanPreferencesKey("body_weight_enabled")
-        val HEALTH_CONNECT_ENABLED: Preferences.Key<Boolean> =
-            booleanPreferencesKey("health_connect_enabled")
         val COLOR_PALETTE: Preferences.Key<String> = stringPreferencesKey("color_palette")
     }
 }

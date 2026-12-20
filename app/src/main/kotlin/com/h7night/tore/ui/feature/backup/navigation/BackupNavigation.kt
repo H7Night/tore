@@ -20,6 +20,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptions
 import androidx.navigation.compose.composable
 import com.h7night.tore.ui.feature.backup.BackupScreen
+import com.h7night.tore.ui.feature.backup.WebDavScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -37,4 +38,11 @@ fun NavGraphBuilder.backup(
             onBackPress = onBackPress,
         )
     }
+}
+
+@Serializable
+object WebDavRoute
+
+fun NavGraphBuilder.webDav(onBackPress: () -> Unit) {
+    composable<WebDavRoute> { WebDavScreen(onBackPress) }
 }

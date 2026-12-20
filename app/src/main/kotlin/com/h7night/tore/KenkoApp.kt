@@ -17,6 +17,7 @@ package com.h7night.tore
 
 import android.app.Application
 import androidx.work.WorkManager
+import com.h7night.tore.data.backup.WebDavBackup
 import com.h7night.tore.data.local.KenkoDatabase
 import com.h7night.tore.ui.CrashHandler
 import dagger.hilt.android.HiltAndroidApp
@@ -32,12 +33,13 @@ class KenkoApp : Application() {
 
     @Inject lateinit var crashHandler: CrashHandler
     @Inject lateinit var database: KenkoDatabase
+    @Inject internal lateinit var webDavBackup: WebDavBackup
 
     override fun onCreate() {
         super.onCreate()
         crashHandler.install()
+        webDavBackup.applyPendingRestore()
         warmUpDatabase()
-        // Cancel jobs left by older versions; no automatic backups are scheduled anymore.
         WorkManager.getInstance(this).cancelUniqueWork("kenko_backup_work")
     }
 
@@ -58,4 +60,5 @@ class KenkoApp : Application() {
             }
         }
     }
+
 }

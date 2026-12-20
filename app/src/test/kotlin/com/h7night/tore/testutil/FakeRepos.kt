@@ -27,6 +27,8 @@ internal class FakeSessionRepo(
     summaries: List<SessionSummary> = emptyList(),
     sessions: List<Session> = emptyList(),
 ) : SessionRepo {
+    override suspend fun latestSet(exerciseId: Int, date: LocalDate): Set? = null
+
     private val _summaries = MutableStateFlow(summaries)
     private val _stream = MutableStateFlow(sessions)
     override val stream: Flow<List<Session>> = _stream
@@ -60,9 +62,6 @@ internal class FakeExerciseRepo(exercises: List<Exercise> = emptyList()) : Exerc
     private val _stream = MutableStateFlow(exercises)
     override val stream: Flow<List<Exercise>> = _stream
     override val numberOfExercise: Flow<Int> = MutableStateFlow(0)
-    override fun streamExerciseSets(
-        exerciseId: Int,
-    ): Flow<List<com.h7night.tore.domain.statistics.ExerciseSetRecord>> = MutableStateFlow(emptyList())
     override suspend fun get(id: Int): Exercise? = null
     override suspend fun upsert(exercise: Exercise) = Unit
     override suspend fun remove(id: Int) = Unit
@@ -122,6 +121,8 @@ internal class FakeTagRepo(private val tags: List<Tag> = emptyList()) : TagRepo 
 internal class FakeSetsDao(
     private val cardio: List<CardioMinutesByDate> = emptyList(),
 ) : SetsDao {
+    override suspend fun latestSet(exerciseId: Int, date: com.h7night.tore.utils.EpochDays): SetEntity? = null
+
     var cardioQueryCount = 0
         private set
 
@@ -142,8 +143,6 @@ internal class FakeSetsDao(
         return MutableStateFlow(cardio)
     }
 
-    override fun streamSetsForExercise(exerciseId: Int): Flow<List<com.h7night.tore.data.local.model.ExerciseSetRow>> =
-        MutableStateFlow(emptyList())
 }
 
 internal class FakeWeightRepo : WeightRepo {

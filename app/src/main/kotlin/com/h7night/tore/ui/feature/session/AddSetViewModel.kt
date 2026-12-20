@@ -65,18 +65,34 @@ class AddSetViewModel @AssistedInject constructor(
 
     private var weightBeforeBodyweight = DEFAULT_WEIGHT
 
-    init {
+    var isLoading by mutableStateOf(true)
+        private set
+
+    var hasLoadError by mutableStateOf(false)
+        private set
+
+    fun loadDefaults() {
+        isLoading = true
+        hasLoadError = false
         launchCatching {
-            val exercise = exerciseRepo.get(id)
-            isCardio = exercise?.countType == CountType.MINUTES
-            if (isCardio) {
-                reps.setTextAndPlaceCursorAtEnd(CARDIO_REPS)
-                // 有氧只记录时长,不记录重量;UI 虽隐藏重量行,底层值也必须为 0,
-                // 否则会用默认 "20.0" 记录成错误的 20kg × N 次。
-                weights.setTextAndPlaceCursorAtEnd(CARDIO_WEIGHT)
-            } else if (exercise?.isBodyweight == true) {
-                // 自重动作默认进入"自重"模式(重量 0),避免误把默认重量当附加重量记录。
-                setBodyweight()
+            try {
+                val exercise = exerciseRepo.get(id)
+                isCardio = exercise?.countType == CountType.MINUTES
+                val last = sessionRepo.latestSet(id, date ?: today())
+                reps.setTextAndPlaceCursorAtEnd(
+                    last?.repsOrDuration?.toString() ?: if (isCardio) CARDIO_REPS else DEFAULT_REPS,
+                )
+                setsCount.setTextAndPlaceCursorAtEnd(DEFAULT_SETS)
+                val weight = if (isCardio) 0F else last?.weight ?: DEFAULT_WEIGHT.toFloat()
+                isBodyweightMode = !isCardio && exercise?.isBodyweight == true &&
+                    (last == null || weight == 0F)
+                weightBeforeBodyweight = if (weight > 0F) weight.toString() else DEFAULT_WEIGHT
+                weights.setTextAndPlaceCursorAtEnd(if (isBodyweightMode) "0" else weight.toString())
+            } catch (error: Exception) {
+                hasLoadError = true
+                throw error
+            } finally {
+                isLoading = false
             }
         }
     }
@@ -86,21 +102,20 @@ class AddSetViewModel @AssistedInject constructor(
     }
 
     fun setBodyweight() {
-        isBodyweightMode = !isBodyweightMode
-        if (isBodyweightMode) {
-            weightBeforeBodyweight = weights.text.toString()
-            weights.setTextAndPlaceCursorAtEnd("0")
-        } else {
-            weights.setTextAndPlaceCursorAtEnd(weightBeforeBodyweight)
-        }
+        if (isBodyweightMode) return
+        weightBeforeBodyweight = weights.text.toString()
+        isBodyweightMode = true
+        weights.setTextAndPlaceCursorAtEnd("0")
+    }
+
+    fun setWeighted() {
+        if (!isBodyweightMode) return
+        isBodyweightMode = false
+        weights.setTextAndPlaceCursorAtEnd(weightBeforeBodyweight)
     }
 
     fun addWeight(value: Float) {
-        if (isBodyweightMode) {
-            isBodyweightMode = false
-            weights.setTextAndPlaceCursorAtEnd(weightBeforeBodyweight)
-            return
-        }
+        if (isBodyweightMode) setWeighted()
         weights.setTextAndPlaceCursorAtEnd((weightFloat + value).coerceAtLeast(0F).toString())
     }
 
@@ -134,6 +149,7 @@ class AddSetViewModel @AssistedInject constructor(
     }
 
     fun addSet() {
+        if (isLoading || hasLoadError) return
         launchCatching {
             val sessionId = sessionRepo.getSessionIdOrCreate(date ?: today())
             // 有氧只记录一条时长，不涉及组数概念。

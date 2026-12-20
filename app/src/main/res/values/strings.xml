@@ -13,10 +13,10 @@
   -->
 
 <resources>
-    <string name="app_name" translatable="false">Tore</string>
+    <string name="app_name" translatable="false">tore</string>
 
     <!--Onboarding-->
-    <string name="label_kenko" translatable="false">Tore</string>
+    <string name="label_kenko" translatable="false">tore</string>
     <string name="label_kenko_jp" translatable="false">筋トレ</string>
     <string name="label_kenko_meaning">○ strength training</string>
     <string name="label_kenko_meaning_ALT">○ train with intent</string>
@@ -104,16 +104,6 @@
     <string name="label_edit_body_weight">Edit Weight</string>
     <string name="placeholder_set_day_title">Set title (e.g. Chest)</string>
     <string name="label_weight_unit">kg</string>
-    <string name="label_exercise_progress">Progress</string>
-    <string name="label_progress_no_data">No data yet</string>
-    <string name="label_progress_history">History</string>
-    <string name="label_metric_heaviest_weight">Heaviest Weight</string>
-    <string name="label_metric_estimated_1rm">Est. 1RM</string>
-    <string name="label_metric_best_set">Best Set</string>
-    <string name="label_metric_volume">Volume</string>
-    <string name="label_best_set_value">Best set %1$s kg × %2$d</string>
-    <string name="label_estimated_1rm_value">1RM %1$s kg</string>
-    <string name="label_volume_value">Volume %1$s kg</string>
     <string name="label_calendar">Calendar</string>
     <string name="label_month_training_days">%1$d days trained this month</string>
     <string name="label_year_month">%1$d-%2$02d</string>
@@ -289,17 +279,8 @@
     <string name="label_body_weight_toggle">Body Weight</string>
     <string name="label_body_weight_toggle_subtitle">Show body weight recording and charts</string>
     <string name="label_color_style">Color style</string>
-    <string name="label_color_style_material">Material 3 (Dynamic)</string>
-    <string name="label_color_style_blue">Blue</string>
-    <string name="label_color_style_green">Green</string>
+    <string name="label_color_style_material">Dynamic color</string>
     <string name="label_color_style_amber">Amber</string>
-    <string name="label_color_style_pink">Pink</string>
-    <string name="label_color_style_monochrome">Monochrome</string>
-    <string name="label_health_connect_rationale">Tore writes your workout sessions to Health Connect. Your data stays on this device.</string>
-    <string name="label_health_connect">Health Connect</string>
-    <string name="label_health_connect_sync">Sync workouts to Health Connect</string>
-    <string name="label_health_connect_sync_now">Sync now</string>
-    <string name="label_health_connect_synced">Synced %1$d sessions</string>
 
     <string name="label_backup">Backup &amp; Restore</string>
     <string name="label_backup_folder">Folder: %1$s</string>
@@ -362,7 +343,7 @@
     <string name="label_timer_channel">Workout Timer</string>
     <string name="label_timer_channel_desc">Timer notification for active workouts</string>
     <string name="label_timer_running">Workout in progress</string>
-    <string name="label_notification_rationale">Allow notifications to keep the workout timer visible in the background</string>
+    <string name="label_notification_rationale">Allow workout notifications to see the timer while Tore is in the background. Workout time is tracked either way.</string>
     <string name="label_enable">Enable</string>
     <string name="label_start_workout">Start Workout</string>
     <string name="label_pause">Pause</string>
@@ -437,10 +418,59 @@
     <!-- Crash log -->
     <string name="timer_service_subtype" translatable="false">Workout timer foreground service</string>
     <string name="label_crash_dialog_title">App Crashed</string>
-    <string name="label_crash_dialog_message">Tore encountered an unexpected error. Would you like to save the crash log for debugging?</string>
+    <string name="label_crash_dialog_message">tore encountered an unexpected error. Would you like to save the crash log for debugging?</string>
     <string name="label_crash_dialog_hint">The log will be saved to your chosen location.</string>
     <string name="label_crash_save">Save Log</string>
     <string name="label_crash_discard">Discard</string>
     <string name="label_crash_log_saved">Log saved successfully</string>
     <string name="label_crash_log_save_failed">Failed to save log</string>
+    <string name="label_weighted">Weighted</string>
+    <string name="label_color_style_mihon_lavender">Lavender</string>
+    <string name="label_color_style_dynamic">Dynamic color</string>
+    <string name="label_color_style_emerald">Emerald</string>
+    <string name="label_color_style_strawberry">Strawberry</string>
+    <string name="label_color_style_tidal">Tidal</string>
+    <string name="label_permissions">Permissions</string>
+    <string name="label_workout_notifications">Workout notifications</string>
+    <string name="label_open_notification_settings">Open settings</string>
+    <string name="label_continue_workout">Start workout</string>
+    <string name="label_battery_optimization">Background battery use</string>
+    <string name="label_battery_optimization_help">If your phone stops Tore while the screen is locked, open the app’s battery settings and allow background activity.</string>
+    <string name="label_battery_unrestricted">Unrestricted</string>
+    <string name="label_battery_managed">System managed</string>
+    <string name="label_timer_foreground">Foreground timer service</string>
+    <string name="label_permission_automatic">Granted by Android. No setup needed.</string>
+    <string name="label_backup_permission_help">Choose a folder in Backup &amp; Restore to grant access.</string>
+    <string name="label_permission_granted">Granted</string>
+    <string name="label_permission_missing">Not granted</string>
+    <string name="label_theme_mode">Appearance mode</string>
+    <string name="label_close">Close</string>
+    <string name="label_webdav">WebDAV Sync</string>
+    <string name="label_webdav_address">WebDAV folder URL</string>
+    <string name="label_webdav_username">Username (optional)</string>
+    <string name="label_webdav_password">Password (optional)</string>
+    <string name="label_webdav_help">Enter an existing WebDAV folder. Saving the connection stores the password encrypted on this device.</string>
+    <string name="label_webdav_upload">Upload backup</string>
+    <string name="label_webdav_restore">Restore from WebDAV</string>
+    <string name="label_webdav_upload_warning">This saves your workout database as tore-backup.zip and replaces any backup with that name in the folder.</string>
+    <string name="label_webdav_restore_warning">This replaces the workouts, plans, exercises, and body-weight records on this device with the backup. Restore takes effect when Tore next opens.</string>
+    <string name="label_webdav_restore_ready">Backup ready to restore</string>
+    <string name="label_webdav_reopen">Close and reopen Tore to apply the backup.</string>
+    <string name="label_webdav_uploaded">Backup uploaded.</string>
+    <string name="label_webdav_network_access">Network access for WebDAV</string>
+    <string name="error_webdav_connection">Enter a valid HTTP or HTTPS folder URL. If you use a password, enter a username too.</string>
+    <string name="error_webdav_invalid_backup">The downloaded file is not a valid Tore database backup.</string>
+    <string name="error_webdav_active_workout">End the current workout before restoring a backup.</string>
+    <string name="error_webdav_access">The WebDAV server denied access. Check the credentials and folder permissions.</string>
+    <string name="error_webdav_missing">The WebDAV folder or backup was not found.</string>
+    <string name="error_webdav_server">The WebDAV server returned HTTP %1$d. Check the folder URL and server configuration.</string>
+    <string name="error_webdav_transfer">The transfer failed. Check the connection and try again.</string>
+    <string name="error_webdav_install">Tore could not apply the backup. Your existing data is still available.</string>
+    <string name="label_webdav_http_warning">HTTP sends backups and credentials without encryption. Continue only on a network you trust.</string>
+    <string name="label_webdav_save">Save connection</string>
+    <string name="label_webdav_checking">Saving and checking connection…</string>
+    <string name="label_webdav_saved">Connection saved and verified.</string>
+    <string name="label_webdav_saved_unverified">Connection saved. Server verification failed.</string>
+    <string name="error_webdav_save">Could not save the WebDAV connection.</string>
+    <string name="error_webdav_load">Could not read the saved WebDAV connection. Enter it again.</string>
 </resources>

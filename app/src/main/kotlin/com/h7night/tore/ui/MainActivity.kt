@@ -85,12 +85,16 @@ class MainActivity : AppCompatActivity() {
         val sessionRepo = entryPoint.sessionRepo()
 
         lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onResume(owner: LifecycleOwner) {
+                timerManager.currentElapsedSeconds()
+            }
+
             override fun onStop(owner: LifecycleOwner) {
                 val timerState = timerManager.state.value
                 if (timerState != TimerState.RUNNING && timerState != TimerState.PAUSED) return
                 val sessionState = trainingSessionManager.sessionState.value
                 val sessionId = (sessionState as? TrainingSessionState.Active)?.sessionId ?: return
-                val elapsed = timerManager.elapsedSeconds.value
+                val elapsed = timerManager.currentElapsedSeconds()
                 if (elapsed > 0) {
                     lifecycleScope.launch(Dispatchers.IO) {
                         sessionRepo.updateSessionDuration(sessionId, elapsed)
