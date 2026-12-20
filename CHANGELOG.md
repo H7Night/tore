@@ -16,14 +16,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Use explicit weighted and bodyweight controls, preserving the additional load when switching modes.
 - Set the appearance mode and color style together under Theme.
+- Give the middle workout timer button rounded rectangular corners so the three controls read as one connected group.
 
 ### Fixed
 - Keep workout duration accurate through screen lock and Android deep sleep.
 - Bypass the network HTTP proxy for loopback and LAN WebDAV targets, so uploads stop failing with HTTP 502 on phones that proxy internet traffic.
+- Remove the workout timer notification after a training session ends.
+- Refresh the Home timer and workout record when the date changes, so yesterday's finish time does not appear today.
+- Keep the next scheduled training day when today's workout uses a different day from the plan.
 
 ### Removed
 - Remove per-exercise progress statistics from the exercise list.
 - Remove Health Connect workout sync and its permissions.
+- Remove the scheduled backup frequency setting and automatic backups; manual backup and restore remain available.
 
 ## [2.0.1] - 2026-11-14
 

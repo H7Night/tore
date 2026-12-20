@@ -22,7 +22,7 @@ The name comes from the Japanese term `筋トレ`, short for `筋肉トレーニ
 - Time workouts through screen lock, with pause and resume
 - Check workout notifications, battery settings, and backup access in Settings
 - Delete data through explicit confirmation dialogs
-- Back up the complete database or export selected training data
+- Manually back up and restore the complete database, or export selected training data
 - Use **Settings → WebDAV Sync** to upload and restore the workout database. Enter an existing WebDAV folder URL and optional credentials. Use HTTP only on a network you trust, since it sends backups and credentials without encryption.
 - English and Simplified Chinese localization
 
@@ -32,7 +32,6 @@ The name comes from the Japanese term `筋トレ`, short for `筋肉トレーニ
 - Jetpack Compose and Material 3 Expressive
 - Hilt for dependency injection
 - Room and KSP for local persistence
-- WorkManager for scheduled backups
 - Navigation Compose with serializable routes
 
 ## Build

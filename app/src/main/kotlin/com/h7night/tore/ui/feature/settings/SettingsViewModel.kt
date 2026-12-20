@@ -24,7 +24,6 @@ import com.h7night.tore.data.backup.BackupResult
 import com.h7night.tore.data.export.ExportManager
 import com.h7night.tore.data.export.ExportOptions
 import com.h7night.tore.data.repository.SessionRepo
-import com.h7night.tore.domain.model.settings.BackupInterval
 import com.h7night.tore.domain.model.settings.ColorPalette
 import com.h7night.tore.domain.model.settings.Language
 import com.h7night.tore.domain.model.settings.Theme
@@ -63,7 +62,6 @@ class SettingsViewModel @Inject constructor(
         SettingsUiData(
             selectedTheme = settings.theme,
             backupUri = settings.backupUri,
-            backupInterval = settings.backupInterval,
             lastBackupTime = settings.lastBackupTime,
             isBackingUp = backupState.isBackingUp,
             isRestoring = backupState.isRestoring,
@@ -78,7 +76,6 @@ class SettingsViewModel @Inject constructor(
         SettingsUiData(
             selectedTheme = Theme.System,
             backupUri = null,
-            backupInterval = BackupInterval.Off,
             lastBackupTime = null,
             isBackingUp = false,
             isRestoring = false,
@@ -118,17 +115,6 @@ class SettingsViewModel @Inject constructor(
     fun setBackupLocation(uri: Uri) {
         launchCatching {
             repo.setBackupUri(uri.toString())
-            backupManager.schedulePeriodicBackup(state.value.backupInterval, uri)
-        }
-    }
-
-    fun setBackupInterval(interval: BackupInterval) {
-        launchCatching {
-            repo.setBackupInterval(interval)
-            val backupUri = state.value.backupUri?.toUri()
-            if (backupUri != null) {
-                backupManager.schedulePeriodicBackup(interval, backupUri)
-            }
         }
     }
 
@@ -237,7 +223,6 @@ enum class BackupMessage {
 data class SettingsUiData(
     val selectedTheme: Theme,
     val backupUri: String?,
-    val backupInterval: BackupInterval,
     val lastBackupTime: Instant?,
     val isBackingUp: Boolean,
     val isRestoring: Boolean,

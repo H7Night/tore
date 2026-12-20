@@ -31,7 +31,7 @@ import javax.inject.Singleton
 sealed interface TrainingSessionState {
     data object Idle : TrainingSessionState
     data class Active(val sessionId: Int) : TrainingSessionState
-    data object Ended : TrainingSessionState
+    data class Ended(val date: kotlinx.datetime.LocalDate) : TrainingSessionState
 }
 
 @Singleton
@@ -96,7 +96,7 @@ class TrainingSessionManager @Inject constructor(
                 }
             }
 
-            _sessionState.value = TrainingSessionState.Ended
+            _sessionState.value = TrainingSessionState.Ended(today())
         }
     }
 
@@ -132,5 +132,10 @@ class TrainingSessionManager @Inject constructor(
     fun reset() {
         timerManager.stop()
         _sessionState.value = TrainingSessionState.Idle
+    }
+
+    fun resetEndedFromPreviousDay(date: kotlinx.datetime.LocalDate) {
+        val ended = _sessionState.value as? TrainingSessionState.Ended ?: return
+        if (ended.date < date) reset()
     }
 }

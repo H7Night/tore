@@ -51,7 +51,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h7night.tore.R
-import com.h7night.tore.domain.model.settings.BackupInterval
 import com.h7night.tore.domain.model.settings.ColorPalette
 import com.h7night.tore.domain.model.settings.Language
 import com.h7night.tore.domain.model.settings.Theme
@@ -305,7 +304,6 @@ private fun SettingsPreview() {
             state = SettingsUiData(
                 selectedTheme = Theme.System,
                 backupUri = null,
-                backupInterval = BackupInterval.Off,
                 lastBackupTime = null,
                 isBackingUp = false,
                 isRestoring = false,

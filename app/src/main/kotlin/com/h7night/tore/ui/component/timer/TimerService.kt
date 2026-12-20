@@ -69,6 +69,7 @@ class TimerService : Service() {
 
     override fun onDestroy() {
         serviceScope.cancel()
+        notificationManager.cancel(NOTIFICATION_ID)
         super.onDestroy()
     }
 
