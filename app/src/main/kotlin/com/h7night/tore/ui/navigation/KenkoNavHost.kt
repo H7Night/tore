@@ -141,7 +141,6 @@ fun KenkoNavHost(
             onBackupClick = {
                 navController.navigateToBackup(navOptions = singleTopNavOptions)
             },
-            onWebDavClick = { navController.navigate(WebDavRoute, singleTopNavOptions) },
             onPermissionsClick = { navController.navigate(PermissionsRoute, singleTopNavOptions) },
             onAboutClick = {
                 navController.navigateToAbout(navOptions = singleTopNavOptions)
@@ -208,7 +207,10 @@ fun KenkoNavHost(
 
         tagManagement(navController::popBackStackOnResume)
 
-        backup(navController::popBackStackOnResume)
+        backup(
+            onBackPress = navController::popBackStackOnResume,
+            onWebDavClick = { navController.navigate(WebDavRoute, singleTopNavOptions) },
+        )
         webDav(navController::popBackStackOnResume)
 
         about(navController::popBackStackOnResume)
