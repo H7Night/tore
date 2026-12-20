@@ -16,7 +16,7 @@ The name comes from the Japanese term `筋トレ`, short for `筋肉トレーニ
 - Record body weight and review progress over time
 - Use an inline workout timer with pause and resume
 - Delete data through explicit confirmation dialogs
-- Back up the complete database or export selected training data
+- Manually back up and restore the complete database, or export selected training data
 - English and Simplified Chinese localization
 
 ## Tech stack
@@ -25,7 +25,6 @@ The name comes from the Japanese term `筋トレ`, short for `筋肉トレーニ
 - Jetpack Compose and Material 3 Expressive
 - Hilt for dependency injection
 - Room and KSP for local persistence
-- WorkManager for scheduled backups
 - Navigation Compose with serializable routes
 
 ## Build
