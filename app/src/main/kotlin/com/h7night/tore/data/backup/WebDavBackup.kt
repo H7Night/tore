@@ -26,6 +26,7 @@ internal class WebDavBackup @Inject constructor(
     @param:ApplicationContext private val context: Context,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     private val database: KenkoDatabase,
+    private val webDavClient: WebDavClient,
 ) {
     private val databaseFile get() = context.getDatabasePath(DATABASE_NAME)
     private val pendingDatabase get() = databaseFile.resolveSibling("tore-webdav-restore.db")
@@ -39,7 +40,7 @@ internal class WebDavBackup @Inject constructor(
             ZipOutputStream(archive.outputStream().buffered()).use {
                 it.addDatabaseSnapshot(database, databaseFile)
             }
-            WebDavClient.upload(destination, archive)
+            webDavClient.upload(destination, archive)
         } finally {
             archive.delete()
         }
@@ -49,7 +50,7 @@ internal class WebDavBackup @Inject constructor(
         val directory = Files.createTempDirectory(context.cacheDir.toPath(), "webdav-restore-").toFile()
         try {
             val archive = File(directory, "download.zip")
-            WebDavClient.download(destination, archive)
+            webDavClient.download(destination, archive)
             val restoredDatabase = try {
                 validateDatabase(extractDatabaseBackup(archive, directory))
             } catch (e: Exception) {
