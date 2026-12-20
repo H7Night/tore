@@ -71,7 +71,7 @@ interface PlanRepo {
 
     suspend fun updateDayIndex(planId: Int, dayIndex: Int)
 
-    suspend fun advanceDay(planId: Int, actualDayIndex: Int)
+    suspend fun advanceDay(planId: Int, scheduledDayIndex: Int)
 
     suspend fun addDay(planId: Int)
 

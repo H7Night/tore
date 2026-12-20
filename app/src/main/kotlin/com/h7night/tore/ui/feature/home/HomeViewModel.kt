@@ -241,7 +241,7 @@ class HomeViewModel @Inject constructor(
             if (session?.sets?.isNotEmpty() == true) {
                 val day = session.dayIndexOverride ?: plan.currentDayIndex
                 sessionRepo.updateDayIndex(today(), day)
-                planRepo.advanceDay(requireNotNull(plan.id), day)
+                planRepo.advanceDay(requireNotNull(plan.id), plan.currentDayIndex)
             }
         }
     }
@@ -252,9 +252,8 @@ class HomeViewModel @Inject constructor(
 
     fun selectTrainingDay(dayIndex: Int) {
         launchCatching {
-            val planId = planStream.first()?.id ?: return@launchCatching
+            if (planStream.first()?.id == null) return@launchCatching
             sessionRepo.updateDayIndex(today(), dayIndex)
-            planRepo.updateDayIndex(planId, dayIndex)
         }
     }
 
