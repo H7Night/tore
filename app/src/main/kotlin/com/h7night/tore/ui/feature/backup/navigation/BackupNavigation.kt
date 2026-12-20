@@ -32,10 +32,12 @@ fun NavController.navigateToBackup(navOptions: NavOptions? = null) {
 
 fun NavGraphBuilder.backup(
     onBackPress: () -> Unit,
+    onWebDavClick: () -> Unit,
 ) {
     composable<BackupRoute> {
         BackupScreen(
             onBackPress = onBackPress,
+            onWebDavClick = onWebDavClick,
         )
     }
 }

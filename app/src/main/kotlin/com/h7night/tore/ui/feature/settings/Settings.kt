@@ -27,7 +27,6 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.outlined.Palette
@@ -70,7 +69,6 @@ fun Settings(
     onTagManagementClick: () -> Unit,
     onBackupClick: () -> Unit,
     onPermissionsClick: () -> Unit,
-    onWebDavClick: () -> Unit,
     onAboutClick: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -84,7 +82,6 @@ fun Settings(
         onTagManagementClick = onTagManagementClick,
         onBackupClick = onBackupClick,
         onPermissionsClick = onPermissionsClick,
-        onWebDavClick = onWebDavClick,
         onAboutClick = onAboutClick,
     )
 }
@@ -101,7 +98,6 @@ private fun Settings(
     onTagManagementClick: () -> Unit,
     onBackupClick: () -> Unit,
     onPermissionsClick: () -> Unit,
-    onWebDavClick: () -> Unit,
     onAboutClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -272,13 +268,6 @@ private fun Settings(
                         onClick = onBackupClick,
                     )
                 }
-                item {
-                    SettingsRow(
-                        icon = { Icon(Icons.Default.CloudUpload, contentDescription = null) },
-                        title = stringResource(R.string.label_webdav),
-                        onClick = onWebDavClick,
-                    )
-                }
             }
 
             SettingsGroup {
@@ -322,7 +311,6 @@ private fun SettingsPreview() {
             onTagManagementClick = {},
             onBackupClick = {},
             onPermissionsClick = {},
-            onWebDavClick = {},
             onAboutClick = {},
         )
     }

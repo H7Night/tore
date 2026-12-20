@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add 14 Mihon color palettes with light and dark variants and a scrollable color-style picker.
 - Prefill new sets with the latest weight and repetitions at or before the workout date.
 - Check notification, background battery, and backup access in Settings.
-- Upload and restore workout database backups with WebDAV, with an option to save and verify the connection.
+- Upload and restore workout database backups from Backup & Restore with WebDAV, with an option to save and verify the connection.
 
 ### Changed
 - Use explicit weighted and bodyweight controls, preserving the additional load when switching modes.

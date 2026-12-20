@@ -23,7 +23,7 @@ The name comes from the Japanese term `筋トレ`, short for `筋肉トレーニ
 - Check workout notifications, battery settings, and backup access in Settings
 - Delete data through explicit confirmation dialogs
 - Manually back up and restore the complete database, or export selected training data
-- Use **Settings → WebDAV Sync** to upload and restore the workout database. Enter an existing WebDAV folder URL and optional credentials. Use HTTP only on a network you trust, since it sends backups and credentials without encryption.
+- Use **Settings → Backup & Restore → WebDAV Sync** to upload and restore the workout database. Enter an existing WebDAV folder URL and optional credentials. Use HTTP only on a network you trust, since it sends backups and credentials without encryption.
 - English and Simplified Chinese localization
 
 ## Tech stack
