@@ -255,7 +255,8 @@ private fun connectedToggleShapes(index: Int, count: Int): ToggleButtonShapes = 
         checkedShape = ButtonGroupDefaults.connectedTrailingButtonShape,
     )
     else -> ButtonGroupDefaults.connectedMiddleButtonShapes(
-        shape = ButtonGroupDefaults.connectedButtonCheckedShape,
+        shape = RoundedCornerShape(12.dp),
+        checkedShape = RoundedCornerShape(12.dp),
     )
 }
 
