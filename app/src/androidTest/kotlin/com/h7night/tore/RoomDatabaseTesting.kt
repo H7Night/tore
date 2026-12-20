@@ -293,12 +293,12 @@ class RoomDatabaseTesting {
     }
 
     @Test
-    fun schemaMigration20To22() = verifyToreMigration(20, com.h7night.tore.data.local.MIGRATION_20_22)
+    fun schemaMigration20To22() = verifyMigrationSchema(20, com.h7night.tore.data.local.MIGRATION_20_22)
 
     @Test
-    fun schemaMigration21To22() = verifyToreMigration(21, com.h7night.tore.data.local.MIGRATION_21_22)
+    fun schemaMigration21To22() = verifyMigrationSchema(21, com.h7night.tore.data.local.MIGRATION_21_22)
 
-    private fun verifyToreMigration(version: Int, migration: androidx.room.migration.Migration) {
+    private fun verifyMigrationSchema(version: Int, migration: androidx.room.migration.Migration) {
         helper.createDatabase(DB_NAME, version).apply {
             execSQL("INSERT INTO exercises (id, name, countType, isBodyweight, equipment, primaryTagId) VALUES (1, 'Press', 'REPS', 0, NULL, NULL)")
             execSQL("INSERT INTO sessions (id, date, startedAt, endedAt) VALUES (1, 20000, 100, 200)")

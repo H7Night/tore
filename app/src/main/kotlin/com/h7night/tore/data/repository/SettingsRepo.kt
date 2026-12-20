@@ -15,7 +15,6 @@
 
 package com.h7night.tore.data.repository
 
-import com.h7night.tore.domain.model.settings.BackupInterval
 import com.h7night.tore.domain.model.settings.ColorPalette
 import com.h7night.tore.domain.model.settings.Language
 import com.h7night.tore.domain.model.settings.Settings
@@ -37,15 +36,12 @@ interface SettingsRepo {
 
     suspend fun setBackupUri(uri: String?)
 
-    suspend fun setBackupInterval(interval: BackupInterval)
-
     suspend fun setLastBackupTime(instant: Instant?)
 
     suspend fun setLanguage(language: Language)
 
     suspend fun setBodyWeightEnabled(enabled: Boolean)
 
-    suspend fun setHealthConnectEnabled(enabled: Boolean)
 
     suspend fun setColorPalette(palette: ColorPalette)
 }

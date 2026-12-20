@@ -23,7 +23,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.h7night.tore.BuildConfig
-import com.h7night.tore.domain.model.settings.BackupInterval
 import com.h7night.tore.domain.model.settings.ColorPalette
 import com.h7night.tore.domain.model.settings.Language
 import com.h7night.tore.domain.model.settings.Settings
@@ -78,10 +77,6 @@ class DatastoreSettingsRepo @Inject constructor(
         }
     }
 
-    override suspend fun setBackupInterval(interval: BackupInterval) {
-        BACKUP_INTERVAL.update(interval.name)
-    }
-
     override suspend fun setLastBackupTime(instant: Instant?) {
         dataStore.edit { preference ->
             if (instant != null) {
@@ -100,10 +95,6 @@ class DatastoreSettingsRepo @Inject constructor(
         BODY_WEIGHT_ENABLED.update(enabled)
     }
 
-    override suspend fun setHealthConnectEnabled(enabled: Boolean) {
-        HEALTH_CONNECT_ENABLED.update(enabled)
-    }
-
     override suspend fun setColorPalette(palette: ColorPalette) {
         COLOR_PALETTE.update(palette.name)
     }
@@ -119,24 +110,26 @@ class DatastoreSettingsRepo @Inject constructor(
         val theme = preferences[THEME] ?: Theme.System.name
         val lastSetTime = preferences[LAST_SET_TIME_SECONDS]
         val backupUri = preferences[BACKUP_URI]
-        val backupInterval = preferences[BACKUP_INTERVAL] ?: BackupInterval.Off.name
         val lastBackupTime = preferences[LAST_BACKUP_TIME_SECONDS]
         val language = preferences[LANGUAGE] ?: Language.System.name
         val bodyWeightEnabled = preferences[BODY_WEIGHT_ENABLED] ?: true
-        val healthConnectEnabled = preferences[HEALTH_CONNECT_ENABLED] ?: false
         val colorPalette = preferences[COLOR_PALETTE]
-            ?.let { runCatching { ColorPalette.valueOf(it) }.getOrNull() }
-            ?: ColorPalette.Material
+            ?.let { stored -> when (stored) {
+                "Material" -> ColorPalette.Dynamic
+                "Blue", "Ocean", "TidalWave" -> ColorPalette.TidalSeed
+                "Green" -> ColorPalette.Emerald
+                "Pink" -> ColorPalette.StrawberrySeed
+                "Monochrome", "Mihon", "MihonMonochrome", "MidnightDusk", "Strawberry", "YinYang", "Catppuccin", "GreenApple", "Nord", "Tako", "TealTurquoise", "TokyoNight", "Yotsuba" -> ColorPalette.Dynamic
+                else -> runCatching { ColorPalette.valueOf(stored) }.getOrNull()
+            } } ?: ColorPalette.Dynamic
         return Settings(
             isOnboardingDone = isOnboardingDone,
             theme = Theme.valueOf(theme),
             lastSetTime = lastSetTime?.let { Instant.fromEpochSeconds(it) },
             backupUri = backupUri,
-            backupInterval = BackupInterval.valueOf(backupInterval),
             lastBackupTime = lastBackupTime?.let { Instant.fromEpochSeconds(it) },
             language = Language.valueOf(language),
             bodyWeightEnabled = bodyWeightEnabled,
-            healthConnectEnabled = healthConnectEnabled,
             colorPalette = colorPalette,
         )
     }
@@ -147,14 +140,11 @@ class DatastoreSettingsRepo @Inject constructor(
         val LAST_SET_TIME_SECONDS: Preferences.Key<Long> =
             longPreferencesKey("last_set_time_seconds")
         val BACKUP_URI: Preferences.Key<String> = stringPreferencesKey("backup_uri")
-        val BACKUP_INTERVAL: Preferences.Key<String> = stringPreferencesKey("backup_interval")
         val LAST_BACKUP_TIME_SECONDS: Preferences.Key<Long> =
             longPreferencesKey("last_backup_time_seconds")
         val LANGUAGE: Preferences.Key<String> = stringPreferencesKey("language")
         val BODY_WEIGHT_ENABLED: Preferences.Key<Boolean> =
             booleanPreferencesKey("body_weight_enabled")
-        val HEALTH_CONNECT_ENABLED: Preferences.Key<Boolean> =
-            booleanPreferencesKey("health_connect_enabled")
         val COLOR_PALETTE: Preferences.Key<String> = stringPreferencesKey("color_palette")
     }
 }
