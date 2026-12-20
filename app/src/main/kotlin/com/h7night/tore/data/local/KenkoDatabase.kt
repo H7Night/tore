@@ -65,11 +65,13 @@ abstract class KenkoDatabase : RoomDatabase() {
     abstract fun tagDao(): TagDao
 }
 
-fun kenkoDatabase(context: Context) = Room
+fun kenkoDatabase(context: Context) = kenkoDatabase(context, AppConstants.DATABASE_NAME)
+
+internal fun kenkoDatabase(context: Context, name: String) = Room
     .databaseBuilder(
         context = context,
         klass = KenkoDatabase::class.java,
-        name = AppConstants.DATABASE_NAME,
+        name = name,
     )
     .createFromAsset(AppConstants.DATABASE_ASSET)
     .addMigrations(

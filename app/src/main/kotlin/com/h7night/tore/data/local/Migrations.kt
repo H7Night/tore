@@ -29,7 +29,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.json.Json
 
-/** Preserve the complete v20 schema while unifying the Tore database lineage. */
+/** Preserve the complete v20 schema while unifying the tore database lineage. */
 val MIGRATION_20_22 = object : Migration(20, 22) {
     override fun migrate(db: SupportSQLiteDatabase) = Unit
 }

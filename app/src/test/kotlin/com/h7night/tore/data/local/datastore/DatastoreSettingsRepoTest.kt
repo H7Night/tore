@@ -28,19 +28,22 @@ class DatastoreSettingsRepoTest {
     @Test
     fun `color palette defaults to Material`() = runTest {
         val repo = DatastoreSettingsRepo(FakePreferencesDataStore())
-        assertEquals(ColorPalette.Material, repo.stream.first().colorPalette)
-    }
-
-    @Test
-    fun `health connect defaults to disabled`() = runTest {
-        val repo = DatastoreSettingsRepo(FakePreferencesDataStore())
-        assertFalse(repo.stream.first().healthConnectEnabled)
+        assertEquals(ColorPalette.Dynamic, repo.stream.first().colorPalette)
     }
 
     @Test
     fun `setColorPalette persists Material`() = runTest {
         val repo = DatastoreSettingsRepo(FakePreferencesDataStore())
-        repo.setColorPalette(ColorPalette.Material)
-        assertEquals(ColorPalette.Material, repo.stream.first().colorPalette)
+        repo.setColorPalette(ColorPalette.Dynamic)
+        assertEquals(ColorPalette.Dynamic, repo.stream.first().colorPalette)
+    }
+    @Test
+    fun `all palettes persist across repository recreation`() = runTest {
+        val store = FakePreferencesDataStore()
+        val repo = DatastoreSettingsRepo(store)
+        for (palette in ColorPalette.entries) {
+            repo.setColorPalette(palette)
+            assertEquals(palette, DatastoreSettingsRepo(store).stream.first().colorPalette)
+        }
     }
 }

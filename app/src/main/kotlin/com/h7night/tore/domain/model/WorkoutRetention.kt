@@ -6,10 +6,9 @@
 package com.h7night.tore.domain.model
 
 /**
- * Whether a just-ended training session is worth keeping and publishing.
+ * Whether a just-ended training session is worth keeping.
  *
- * A session with no sets and under 60 seconds is treated as an accidental tap: the app
- * discards it, so it must never be written to an external store such as Health Connect.
+ * A session with no sets and under 60 seconds is treated as an accidental tap and discarded.
  */
 fun shouldKeepSession(setCount: Int, elapsedSeconds: Long): Boolean =
     setCount > 0 || elapsedSeconds >= 60

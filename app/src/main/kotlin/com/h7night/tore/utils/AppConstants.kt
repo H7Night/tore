@@ -23,7 +23,6 @@ object AppConstants {
 
     const val DATABASE_NAME = "kenko_database"
     const val DATABASE_ASSET = "kenko.db"
-    const val TEMP_BACKUP_FILE = "temp_backup.zip"
 
     const val MIME_JSON = "application/json"
     const val MIME_ZIP = "application/zip"
