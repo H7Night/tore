@@ -65,6 +65,7 @@ class TimerService : Service() {
             ACTION_STOP -> {
                 tickerJob?.cancel()
                 stopForeground(STOP_FOREGROUND_REMOVE)
+                notificationManager.cancel(NOTIFICATION_ID)
                 stopSelf()
             }
         }
@@ -76,6 +77,7 @@ class TimerService : Service() {
     override fun onDestroy() {
         timerManager.unregisterService()
         serviceScope.cancel()
+        notificationManager.cancel(NOTIFICATION_ID)
         super.onDestroy()
     }
 
