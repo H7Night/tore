@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Keep workout duration accurate through screen lock and Android deep sleep.
 - Bypass the network HTTP proxy for loopback and LAN WebDAV targets, so uploads stop failing with HTTP 502 on phones that proxy internet traffic.
+- Route LAN WebDAV connections over Wi-Fi when a per-app VPN blocks the NAS address.
 - Remove the workout timer notification after a training session ends.
 - Refresh the Home timer and workout record when the date changes, so yesterday's finish time does not appear today.
 - Keep the next scheduled training day when today's workout uses a different day from the plan.

@@ -1,5 +1,9 @@
 package com.h7night.tore.data.backup
 
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -9,6 +13,8 @@ import java.net.Proxy
 import java.net.URI
 import java.net.URL
 import java.util.Base64
+import javax.inject.Inject
+import javax.inject.Singleton
 
 internal class WebDavDestination(
     address: String,
@@ -39,10 +45,12 @@ internal class WebDavDestination(
 
 internal class WebDavHttpException(val status: Int) : IOException("WebDAV HTTP $status")
 
-internal object WebDavClient {
-    private const val TIMEOUT_MS = 30_000
-    private const val VERIFY_TIMEOUT_MS = 8_000
-    private const val MAX_TRANSFER_BYTES = 256L * 1024 * 1024
+@Singleton
+internal class WebDavClient @Inject constructor(@param:ApplicationContext context: Context) {
+    private val connectivity = context.getSystemService(ConnectivityManager::class.java)
+    private val TIMEOUT_MS = 30_000
+    private val VERIFY_TIMEOUT_MS = 8_000
+    private val MAX_TRANSFER_BYTES = 256L * 1024 * 1024
 
     fun verify(destination: WebDavDestination) {
         connect(destination, "GET", destination.directoryUrl, VERIFY_TIMEOUT_MS) {
@@ -73,15 +81,20 @@ internal object WebDavClient {
         }
     }
 
-    private fun openConnection(url: URL): HttpURLConnection =
-        when {
-            // Android applies the network's system HTTP proxy to every HttpURLConnection. When the
-            // phone routes internet traffic through a proxy (an HTTP proxy set on the Wi-Fi network,
-            // or a tunnel app on loopback), requests to loopback/LAN WebDAV targets cannot be
-            // resolved by that proxy and come back as 502. Local targets connect directly instead.
-            isLocalHost(url.host) -> url.openConnection(Proxy.NO_PROXY)
-            else -> url.openConnection()
-        } as HttpURLConnection
+    private fun openConnection(url: URL): HttpURLConnection {
+        if (!isLocalHost(url.host)) return url.openConnection() as HttpURLConnection
+
+        // A VPN can route this app's UID away from the LAN even when the phone itself can reach
+        // the NAS. Bind LAN traffic to Wi-Fi and bypass the Wi-Fi HTTP proxy as well.
+        val wifi = connectivity.allNetworks.firstOrNull { network ->
+            connectivity.getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+        }
+        return (if (wifi != null && !isLoopbackHost(url.host)) {
+            wifi.openConnection(url, Proxy.NO_PROXY)
+        } else {
+            url.openConnection(Proxy.NO_PROXY)
+        }) as HttpURLConnection
+    }
 
     private inline fun connect(
         destination: WebDavDestination,
@@ -103,6 +116,13 @@ internal object WebDavClient {
             connection.disconnect()
         }
     }
+}
+
+private fun isLoopbackHost(host: String): Boolean {
+    val normalized = host.trim('[', ']').lowercase()
+    if (normalized == "localhost" || normalized.endsWith(".localhost") || normalized == "::1") return true
+    val octets = normalized.split('.').map(String::toIntOrNull)
+    return octets.size == 4 && octets[0] == 127 && octets.drop(1).all { it != null && it in 0..255 }
 }
 
 internal fun InputStream.copyWithinLimit(output: OutputStream, limit: Long) {
