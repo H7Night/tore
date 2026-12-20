@@ -180,7 +180,7 @@ dependencies {
     implementation(libs.datastore)
     implementation(libs.documentfile)
 
-    implementation(libs.bundles.work)
+    implementation(libs.work.runtime)
 
     implementation(libs.bundles.room)
     ksp(libs.room.compiler)
@@ -193,7 +193,6 @@ dependencies {
     androidTestImplementation(libs.bundles.instrumented.test)
     androidTestImplementation(libs.room.test)
     androidTestImplementation(libs.hilt.test)
-    androidTestImplementation(libs.work.testing)
 
     kspAndroidTest(libs.hilt.test)
 }

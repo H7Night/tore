@@ -305,11 +305,6 @@
     <string name="label_backup_folder">Folder: %1$s</string>
     <string name="label_backup_location">Backup Location</string>
     <string name="label_backup_location_not_set">Not set</string>
-    <string name="label_backup_interval">Backup Frequency</string>
-    <string name="label_backup_off">Off</string>
-    <string name="label_backup_daily">Daily</string>
-    <string name="label_backup_weekly">Weekly</string>
-    <string name="label_backup_monthly">Monthly</string>
     <string name="label_backup_now">Backup Now</string>
     <string name="label_app_backup">App Backup</string>
     <string name="label_restore">Restore</string>

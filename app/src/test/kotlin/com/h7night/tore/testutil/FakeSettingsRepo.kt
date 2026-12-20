@@ -1,7 +1,6 @@
 package com.h7night.tore.testutil
 
 import com.h7night.tore.data.repository.SettingsRepo
-import com.h7night.tore.domain.model.settings.BackupInterval
 import com.h7night.tore.domain.model.settings.ColorPalette
 import com.h7night.tore.domain.model.settings.Language
 import com.h7night.tore.domain.model.settings.Settings
@@ -17,7 +16,6 @@ internal class FakeSettingsRepo(
         theme = Theme.System,
         lastSetTime = null,
         backupUri = null,
-        backupInterval = BackupInterval.Off,
         lastBackupTime = null,
         language = Language.System,
         bodyWeightEnabled = true,
@@ -32,7 +30,6 @@ internal class FakeSettingsRepo(
     override suspend fun setTheme(theme: Theme) { state.value = state.value.copy(theme = theme) }
     override suspend fun setLastSetTime(instant: Instant?) = Unit
     override suspend fun setBackupUri(uri: String?) = Unit
-    override suspend fun setBackupInterval(interval: BackupInterval) = Unit
     override suspend fun setLastBackupTime(instant: Instant?) = Unit
     override suspend fun setLanguage(language: Language) = Unit
     override suspend fun setBodyWeightEnabled(enabled: Boolean) {

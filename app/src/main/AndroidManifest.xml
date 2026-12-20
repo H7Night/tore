@@ -48,18 +48,6 @@
             android:exported="false"
             android:theme="@style/Theme.Kenko" />
 
-        <!-- Disable default WorkManager initializer to use Hilt -->
-        <provider
-            android:name="androidx.startup.InitializationProvider"
-            android:authorities="${applicationId}.androidx-startup"
-            android:exported="false"
-            tools:node="merge">
-            <meta-data
-                android:name="androidx.work.WorkManagerInitializer"
-                android:value="androidx.startup"
-                tools:node="remove" />
-        </provider>
-
         <service
             android:name=".ui.component.timer.TimerService"
             android:foregroundServiceType="specialUse"
