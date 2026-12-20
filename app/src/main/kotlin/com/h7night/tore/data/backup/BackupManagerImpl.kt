@@ -18,19 +18,12 @@ package com.h7night.tore.data.backup
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
-import androidx.work.Constraints
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
-import androidx.work.workDataOf
 import com.h7night.tore.data.local.KenkoDatabase
-import com.h7night.tore.domain.model.settings.BackupInterval
 import com.h7night.tore.di.IoDispatcher
 import com.h7night.tore.utils.AppConstants
 import com.h7night.tore.utils.ExportFileName
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
-import java.util.concurrent.TimeUnit
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -112,34 +105,6 @@ class BackupManagerImpl @Inject constructor(
                 BackupResult.Error("Failed to restore backup: ${e.message}", e)
             }
         }
-
-    override fun schedulePeriodicBackup(interval: BackupInterval, destinationUri: Uri) {
-        if (interval == BackupInterval.Off) {
-            cancelScheduledBackup()
-            return
-        }
-
-        val workRequest = PeriodicWorkRequestBuilder<BackupWorker>(
-            interval.hours,
-            TimeUnit.HOURS,
-        ).setConstraints(
-            Constraints.Builder()
-                .setRequiresBatteryNotLow(true)
-                .build(),
-        ).setInputData(
-            workDataOf(BackupWorker.KEY_BACKUP_URI to destinationUri.toString()),
-        ).build()
-
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            BACKUP_WORK_NAME,
-            ExistingPeriodicWorkPolicy.UPDATE,
-            workRequest,
-        )
-    }
-
-    override fun cancelScheduledBackup() {
-        WorkManager.getInstance(context).cancelUniqueWork(BACKUP_WORK_NAME)
-    }
 
     private fun databaseFiles(): List<File> {
         val dbPath = context.getDatabasePath(databaseName)
@@ -274,9 +239,5 @@ class BackupManagerImpl @Inject constructor(
             datastoreDir.mkdirs()
             sourceFile.copyTo(destFile, overwrite = true)
         }
-    }
-
-    companion object {
-        const val BACKUP_WORK_NAME = "kenko_backup_work"
     }
 }

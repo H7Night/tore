@@ -104,14 +104,12 @@ fun BackupScreen(
             Spacer(modifier = Modifier.height(16.dp))
             BackupSection(
                 backupUri = state.backupUri,
-                backupInterval = state.backupInterval,
                 lastBackupTime = state.lastBackupTime,
                 earliestSessionDate = state.earliestSessionDate,
                 isBackingUp = state.isBackingUp,
                 isRestoring = state.isRestoring,
                 isExporting = state.isExporting,
                 onSelectLocation = viewModel::setBackupLocation,
-                onSelectInterval = viewModel::setBackupInterval,
                 onBackupNow = viewModel::backupNow,
                 onRestore = viewModel::restore,
                 onExport = viewModel::exportData,

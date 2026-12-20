@@ -23,7 +23,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.h7night.tore.BuildConfig
-import com.h7night.tore.domain.model.settings.BackupInterval
 import com.h7night.tore.domain.model.settings.ColorPalette
 import com.h7night.tore.domain.model.settings.Language
 import com.h7night.tore.domain.model.settings.Settings
@@ -78,10 +77,6 @@ class DatastoreSettingsRepo @Inject constructor(
         }
     }
 
-    override suspend fun setBackupInterval(interval: BackupInterval) {
-        BACKUP_INTERVAL.update(interval.name)
-    }
-
     override suspend fun setLastBackupTime(instant: Instant?) {
         dataStore.edit { preference ->
             if (instant != null) {
@@ -119,7 +114,6 @@ class DatastoreSettingsRepo @Inject constructor(
         val theme = preferences[THEME] ?: Theme.System.name
         val lastSetTime = preferences[LAST_SET_TIME_SECONDS]
         val backupUri = preferences[BACKUP_URI]
-        val backupInterval = preferences[BACKUP_INTERVAL] ?: BackupInterval.Off.name
         val lastBackupTime = preferences[LAST_BACKUP_TIME_SECONDS]
         val language = preferences[LANGUAGE] ?: Language.System.name
         val bodyWeightEnabled = preferences[BODY_WEIGHT_ENABLED] ?: true
@@ -132,7 +126,6 @@ class DatastoreSettingsRepo @Inject constructor(
             theme = Theme.valueOf(theme),
             lastSetTime = lastSetTime?.let { Instant.fromEpochSeconds(it) },
             backupUri = backupUri,
-            backupInterval = BackupInterval.valueOf(backupInterval),
             lastBackupTime = lastBackupTime?.let { Instant.fromEpochSeconds(it) },
             language = Language.valueOf(language),
             bodyWeightEnabled = bodyWeightEnabled,
@@ -147,7 +140,6 @@ class DatastoreSettingsRepo @Inject constructor(
         val LAST_SET_TIME_SECONDS: Preferences.Key<Long> =
             longPreferencesKey("last_set_time_seconds")
         val BACKUP_URI: Preferences.Key<String> = stringPreferencesKey("backup_uri")
-        val BACKUP_INTERVAL: Preferences.Key<String> = stringPreferencesKey("backup_interval")
         val LAST_BACKUP_TIME_SECONDS: Preferences.Key<Long> =
             longPreferencesKey("last_backup_time_seconds")
         val LANGUAGE: Preferences.Key<String> = stringPreferencesKey("language")

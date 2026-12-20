@@ -16,13 +16,8 @@
 package com.h7night.tore
 
 import android.app.Application
-import androidx.core.net.toUri
-import androidx.hilt.work.HiltWorkerFactory
-import androidx.work.Configuration
-import com.h7night.tore.data.backup.BackupManager
+import androidx.work.WorkManager
 import com.h7night.tore.data.local.KenkoDatabase
-import com.h7night.tore.data.repository.SettingsRepo
-import com.h7night.tore.domain.model.settings.BackupInterval
 import com.h7night.tore.ui.CrashHandler
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -33,19 +28,17 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @HiltAndroidApp
-class KenkoApp : Application(), Configuration.Provider {
+class KenkoApp : Application() {
 
-    @Inject lateinit var workerFactory: HiltWorkerFactory
     @Inject lateinit var crashHandler: CrashHandler
     @Inject lateinit var database: KenkoDatabase
-    @Inject lateinit var settingsRepo: SettingsRepo
-    @Inject lateinit var backupManager: BackupManager
 
     override fun onCreate() {
         super.onCreate()
         crashHandler.install()
         warmUpDatabase()
-        reschedulePeriodicBackup()
+        // Cancel jobs left by older versions; no automatic backups are scheduled anymore.
+        WorkManager.getInstance(this).cancelUniqueWork("kenko_backup_work")
     }
 
     /**
@@ -65,23 +58,4 @@ class KenkoApp : Application(), Configuration.Provider {
             }
         }
     }
-
-    private fun reschedulePeriodicBackup() {
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try {
-                val settings = settingsRepo.stream.first()
-                val uri = settings.backupUri?.toUri()
-                if (settings.backupInterval != BackupInterval.Off && uri != null) {
-                    backupManager.schedulePeriodicBackup(settings.backupInterval, uri)
-                }
-            } catch (_: Exception) {
-                // 恢复定时备份失败不影响正常使用
-            }
-        }
-    }
-
-    override val workManagerConfiguration: Configuration
-        get() = Configuration.Builder()
-            .setWorkerFactory(workerFactory)
-            .build()
 }

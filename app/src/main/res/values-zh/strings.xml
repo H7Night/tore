@@ -302,11 +302,6 @@
     <string name="label_backup_folder">文件夹：%1$s</string>
     <string name="label_backup_location">备份位置</string>
     <string name="label_backup_location_not_set">未设置</string>
-    <string name="label_backup_interval">备份频率</string>
-    <string name="label_backup_off">关闭</string>
-    <string name="label_backup_daily">每日</string>
-    <string name="label_backup_weekly">每周</string>
-    <string name="label_backup_monthly">每月</string>
     <string name="label_backup_now">立即备份</string>
     <string name="label_app_backup">程序备份</string>
     <string name="label_restore">恢复数据</string>
