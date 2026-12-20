@@ -34,12 +34,16 @@ import com.h7night.tore.utils.asStateFlow
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -59,14 +63,19 @@ class HomeViewModel @Inject constructor(
 ) : KenkoViewModel() {
 
     private val planStream = planRepo.current
-    val sessionStream = sessionRepo.streamByDate(today())
+    private val currentDate = flow {
+        while (true) {
+            emit(today())
+            delay(30_000)
+        }
+    }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, today())
+
+    val sessionStream = currentDate.flatMapLatest(sessionRepo::streamByDate)
     private val sessionsStream = sessionRepo.stream
 
     /** This week's completed records, counted from Monday through today. */
-    val weeklySummary: StateFlow<HomeWeekSummary> = sessionsStream
-        .map { sessions ->
-            val currentDate = today()
-            val monday = currentDate.minus(currentDate.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
+    val weeklySummary: StateFlow<HomeWeekSummary> = combine(sessionsStream, currentDate) { sessions, date ->
+            val monday = date.minus(date.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
             val weekSessions = sessions.filter { session ->
                 session.date >= monday &&
                     (session.sets.isNotEmpty() || (session.durationSeconds ?: 0L) > 0L)
@@ -89,10 +98,12 @@ class HomeViewModel @Inject constructor(
 
     init {
         launchCatching {
-            val existingSession = sessionRepo.streamByDate(today()).first()
-            val existingDuration = existingSession?.durationSeconds ?: 0L
-            if (existingDuration > 0 && timerManager.state.value == TimerState.IDLE) {
-                timerManager.setElapsedSeconds(existingDuration)
+            currentDate.collect { date ->
+                trainingSessionManager.resetEndedFromPreviousDay(date)
+                val existingDuration = sessionRepo.streamByDate(date).first()?.durationSeconds ?: 0L
+                if (timerManager.state.value == TimerState.IDLE) {
+                    timerManager.setElapsedSeconds(existingDuration)
+                }
             }
         }
     }
@@ -169,7 +180,7 @@ class HomeViewModel @Inject constructor(
         val timerState = array[4] as TimerState
         val trainingState = array[5] as TrainingSessionState
 
-        val isFirstSession = sessions.size <= 1 && sessions.firstOrNull()?.date == today()
+        val isFirstSession = sessions.size <= 1 && sessions.firstOrNull()?.date == currentDate.value
         val dayIndex = currentSession?.dayIndexOverride ?: currentPlan?.currentDayIndex
         val dayCount = currentPlan?.dayCount ?: 7
         val dayTitle = dayIndex?.let { currentPlan?.titlesMap?.get(it) }

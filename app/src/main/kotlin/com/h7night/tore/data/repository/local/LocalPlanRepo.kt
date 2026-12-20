@@ -60,12 +60,8 @@ class LocalPlanRepo @Inject constructor(
         }
 
     override val current: Flow<Plan?> =
-        historyDao.currentIdFlow().map { current ->
-            if (current != null) {
-                dao.getPlanById(current)?.toExternal(true, stats(current))
-            } else {
-                null
-            }
+        combine(dao.plansFlow(), historyDao.currentIdFlow()) { plans, current ->
+            plans.find { it.id == current }?.toExternal(true, stats(requireNotNull(current)))
         }
 
     override val planItems: Flow<List<PlanItem>> =
