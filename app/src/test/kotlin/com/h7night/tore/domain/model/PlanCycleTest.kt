@@ -22,9 +22,9 @@ class PlanCycleTest {
     }
 
     @Test
-    fun advancesFromRestDaySelection() {
-        // 休息日当天选了 Day2 训练 → 推进到 Day3
-        assertEquals(3, PlanCycle.nextDayIndex(2, 8))
+    fun temporaryTrainingDayDoesNotSkipScheduledDay() {
+        // 原定 A，今天临时练 C，明天仍应为 B。
+        assertEquals(2, PlanCycle.nextDayIndex(1, 4))
     }
 
     @Test

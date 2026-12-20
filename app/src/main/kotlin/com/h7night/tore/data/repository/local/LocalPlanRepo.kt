@@ -199,9 +199,9 @@ class LocalPlanRepo @Inject constructor(
         dao.updateCurrentDayIndex(planId, dayIndex.coerceIn(1, plan.dayCount))
     }
 
-    override suspend fun advanceDay(planId: Int, actualDayIndex: Int) {
+    override suspend fun advanceDay(planId: Int, scheduledDayIndex: Int) {
         val plan = dao.getPlanById(planId) ?: return
-        dao.updateCurrentDayIndex(planId, PlanCycle.nextDayIndex(actualDayIndex, plan.dayCount))
+        dao.updateCurrentDayIndex(planId, PlanCycle.nextDayIndex(scheduledDayIndex, plan.dayCount))
     }
 
     override suspend fun addDay(planId: Int) {
