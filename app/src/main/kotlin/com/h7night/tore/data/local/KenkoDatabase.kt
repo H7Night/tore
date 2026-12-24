@@ -40,7 +40,7 @@ import com.h7night.tore.data.local.model.WeightEntity
 import com.h7night.tore.utils.AppConstants
 
 @Database(
-    version = 22,
+    version = 23,
     entities = [
         SessionDataEntity::class,
         ExerciseEntity::class,
@@ -96,5 +96,6 @@ internal fun kenkoDatabase(context: Context, name: String) = Room
         MIGRATION_19_20,
         MIGRATION_20_22,
         MIGRATION_21_22,
+        MIGRATION_22_23,
     )
     .build()

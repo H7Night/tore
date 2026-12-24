@@ -34,6 +34,12 @@ val MIGRATION_20_22 = object : Migration(20, 22) {
     override fun migrate(db: SupportSQLiteDatabase) = Unit
 }
 
+val MIGRATION_22_23 = object : Migration(22, 23) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // Version 23 was already used by a debug build with the same Room schema.
+    }
+}
+
 val MIGRATION_21_22 = object : Migration(21, 22) {
     override fun migrate(db: SupportSQLiteDatabase) = Unit
 }
