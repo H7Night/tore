@@ -25,6 +25,7 @@ class PlanImportApplierTest {
         var nextId = 1
         override val plans: Flow<List<Plan>> = emptyFlow()
         override val current: Flow<Plan?> = emptyFlow()
+        override fun currentOn(date: kotlinx.datetime.LocalDate): Flow<Plan?> = current
         override val planItems: Flow<List<PlanItem>> = emptyFlow()
         override fun planItems(day: Int): Flow<List<PlanItem>> = emptyFlow()
         override fun planItemsByPlan(id: Int): Flow<List<PlanItem>> = emptyFlow()

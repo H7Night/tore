@@ -62,11 +62,11 @@ class HomeViewModel @Inject constructor(
     val trainingSessionManager: TrainingSessionManager,
 ) : KenkoViewModel() {
 
-    private val planStream = planRepo.current
     private val currentDate = MutableStateFlow(today())
     private val workoutDates = combine(currentDate, trainingSessionManager.sessionState) { date, state ->
         (state as? TrainingSessionState.Active)?.date ?: date
     }.distinctUntilChanged()
+    private val planStream = workoutDates.flatMapLatest(planRepo::currentOn)
     private val sessionStream = workoutDates.flatMapLatest(sessionRepo::streamByDate)
     private val sessionsStream = sessionRepo.stream
 
@@ -242,7 +242,7 @@ class HomeViewModel @Inject constructor(
         val date = workoutDate()
         trainingSessionManager.endTraining()
         launchCatching {
-            val plan = planStream.first() ?: return@launchCatching
+            val plan = planRepo.currentOn(date).first() ?: return@launchCatching
             val session = sessionRepo.streamByDate(date).first()
             if (session?.sets?.isNotEmpty() == true) {
                 val day = session.dayIndexOverride ?: plan.currentDayIndex

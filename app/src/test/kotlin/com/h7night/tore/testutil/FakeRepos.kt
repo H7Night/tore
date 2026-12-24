@@ -75,6 +75,7 @@ internal class FakePlanRepo(plan: Plan? = null) : PlanRepo {
     private val _current = MutableStateFlow(plan)
     override val plans: Flow<List<Plan>> = MutableStateFlow(emptyList())
     override val current: Flow<Plan?> = _current
+    override fun currentOn(date: LocalDate): Flow<Plan?> = current
     override val planItems: Flow<List<com.h7night.tore.domain.model.PlanItem>> = MutableStateFlow(emptyList())
     override fun planItems(day: Int): Flow<List<com.h7night.tore.domain.model.PlanItem>> = MutableStateFlow(emptyList())
     override fun planItemsByPlan(id: Int): Flow<List<com.h7night.tore.domain.model.PlanItem>> = MutableStateFlow(emptyList())

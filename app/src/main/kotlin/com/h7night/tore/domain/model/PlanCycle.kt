@@ -4,4 +4,20 @@ package com.h7night.tore.domain.model
 object PlanCycle {
     fun nextDayIndex(actualDayIndex: Int, dayCount: Int): Int =
         if (dayCount <= 0) 1 else (actualDayIndex % dayCount) + 1
+
+    fun skipElapsedRestDays(
+        currentDayIndex: Int,
+        dayCount: Int,
+        trainingDays: kotlin.collections.Set<Int>,
+        elapsedDays: Int,
+    ): Int {
+        if (dayCount <= 0) return 1
+        var day = currentDayIndex.coerceIn(1, dayCount)
+        if (trainingDays.isEmpty()) return day
+        repeat(elapsedDays.coerceIn(0, dayCount)) {
+            if (day in trainingDays) return day
+            day = nextDayIndex(day, dayCount)
+        }
+        return day
+    }
 }

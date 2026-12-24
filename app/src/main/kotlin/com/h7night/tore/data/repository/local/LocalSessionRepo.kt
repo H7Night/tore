@@ -207,8 +207,10 @@ class LocalSessionRepo @Inject constructor(
     }
 
     override suspend fun getSessionIdOrCreate(date: LocalDate): Int = mutex.withLock {
-        val currentPlanId = requireNotNull(historyDao.getCurrentId()) { "No plan active" }
-        val existingId = dao.getSessionId(date.toLocalEpochDays())
+        val activePlan = requireNotNull(historyDao.getCurrent()) { "No plan active" }
+        val currentPlanId = requireNotNull(activePlan.planId) { "No plan active" }
+        val epochDate = date.toLocalEpochDays()
+        val existingId = dao.getSessionId(epochDate)
         if (existingId != null) {
             return@withLock existingId
         }
@@ -217,10 +219,13 @@ class LocalSessionRepo @Inject constructor(
         // - 否则 Records 列表页只能靠动作名反查,反查失败时训练日名称不显示;
         // - 快照使之后修改计划的训练日名称不影响历史记录。
         val plan = planDao.getPlanById(currentPlanId)
-        val dayIndex = plan?.currentDayIndex
+        val dayIndex = plan?.let {
+            val trainingDays = planDao.getPlanItemsByPlanId(it.id).map { item -> item.dayIndex }.toSet()
+            planDao.resolveDayIndex(it, trainingDays, activePlan.start, epochDate)
+        }
         return@withLock dao.insert(
             SessionDataEntity(
-                date = date.toLocalEpochDays(),
+                date = epochDate,
                 planId = currentPlanId,
                 dayIndexOverride = dayIndex,
                 dayTitleOverride = dayIndex?.let { plan.dayTitlesMap()[it] },

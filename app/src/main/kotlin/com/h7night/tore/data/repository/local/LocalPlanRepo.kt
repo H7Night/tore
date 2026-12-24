@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -59,13 +60,20 @@ class LocalPlanRepo @Inject constructor(
             }
         }
 
-    override val current: Flow<Plan?> =
-        historyDao.currentIdFlow().map { current ->
-            if (current != null) {
-                dao.getPlanById(current)?.toExternal(true, stats(current))
-            } else {
-                null
-            }
+    private val currentPlan = combine(dao.plansFlow(), historyDao.currentFlow()) { plans, history ->
+        plans.find { it.id == history?.planId } to history
+    }
+
+    override val current: Flow<Plan?> = currentPlan.map { (plan, _) ->
+        plan?.toExternal(true, stats(plan.id))
+    }
+
+    override fun currentOn(date: LocalDate): Flow<Plan?> =
+        combine(currentPlan, dao.currentPlanItemsFlow()) { (plan, history), items ->
+            if (plan == null || history == null) return@combine null
+            val trainingDays = items.filter { it.planId == plan.id }.map { it.dayIndex }.toSet()
+            val dayIndex = dao.resolveDayIndex(plan, trainingDays, history.start, date.toLocalEpochDays())
+            plan.toExternal(true, stats(plan.id)).copy(currentDayIndex = dayIndex)
         }
 
     override val planItems: Flow<List<PlanItem>> =
