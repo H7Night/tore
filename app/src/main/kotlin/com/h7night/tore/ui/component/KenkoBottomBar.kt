@@ -28,7 +28,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.h7night.tore.R
 import com.h7night.tore.ui.feature.home.navigation.HomeRoute
-import com.h7night.tore.ui.feature.profile.navigation.ProfileRoute
 import com.h7night.tore.ui.feature.session.navigation.SessionRoute
 import com.h7night.tore.ui.feature.settings.navigation.SettingsRoute
 import com.h7night.tore.ui.feature.statistics.navigation.StatisticsRoute
@@ -40,7 +39,6 @@ fun KenkoBottomBar(
     onHomeClick: () -> Unit,
     onHistoryClick: () -> Unit,
     onStatisticsClick: () -> Unit,
-    onProfileClick: () -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -99,24 +97,6 @@ fun KenkoBottomBar(
             label = {
                 Text(
                     text = stringResource(R.string.label_statistics),
-                    style = MaterialTheme.typography.labelMedium,
-                )
-            },
-            alwaysShowLabel = true,
-        )
-        NavigationBarItem(
-            selected = currentRouteName == ProfileRoute::class.qualifiedName,
-            onClick = onProfileClick,
-            icon = {
-                Icon(
-                    painter = KenkoIcons.Person,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                )
-            },
-            label = {
-                Text(
-                    text = stringResource(R.string.label_profile),
                     style = MaterialTheme.typography.labelMedium,
                 )
             },

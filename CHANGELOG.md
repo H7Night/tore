@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Outline today in the activity heatmap and highlight it with a distinct fill when a workout is recorded.
 - Put Settings at the end of the bottom navigation and make the Home training day easier to see and switch.
+- Move Profile to a top-right action on Home and keep four bottom navigation destinations; Profile now opens as a detail screen with Back.
 - Use explicit weighted and bodyweight controls, preserving the additional load when switching modes.
 - Set the appearance mode and color style together under Theme.
 - Give the middle workout timer button rounded rectangular corners so the three controls read as one connected group.

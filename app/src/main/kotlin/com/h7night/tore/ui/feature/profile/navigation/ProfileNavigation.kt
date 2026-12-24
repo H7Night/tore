@@ -23,10 +23,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navDeepLink
 import androidx.navigation.toRoute
 import com.h7night.tore.ui.feature.profile.Profile
-import com.h7night.tore.ui.navigation.tabEnter
-import com.h7night.tore.ui.navigation.tabExit
-import com.h7night.tore.ui.navigation.tabPopEnter
-import com.h7night.tore.ui.navigation.tabPopExit
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -46,10 +42,6 @@ fun NavGraphBuilder.profile(
     onPlanClick: () -> Unit,
 ) {
     composable<ProfileRoute>(
-        enterTransition = { tabEnter() },
-        exitTransition = { tabExit() },
-        popEnterTransition = { tabPopEnter() },
-        popExitTransition = { tabPopExit() },
         deepLinks = listOf(navDeepLink { uriPattern = "kenko://profile" }),
     ) {
         val route: ProfileRoute = it.toRoute()

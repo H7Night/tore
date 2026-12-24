@@ -242,7 +242,24 @@ fun Home(
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState()),
             ) {
-                TodayHeader(date = date, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TodayHeader(date = date, modifier = Modifier.weight(1f))
+                    TooltipIconButton(
+                        tooltip = stringResource(R.string.label_profile),
+                        onClick = onProfileClick,
+                    ) {
+                        Icon(
+                            painter = KenkoIcons.Person,
+                            contentDescription = stringResource(R.string.label_profile),
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                }
                 TimerCard(
                     timerState = state.timerState,
                     elapsedSeconds = timerSeconds,
