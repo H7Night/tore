@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Give the middle workout timer button rounded rectangular corners so the three controls read as one connected group.
 
 ### Fixed
+- Save changes to today's training day, including rest days, and keep sets that were already recorded.
 - Keep workout duration accurate through screen lock and Android deep sleep.
 - Bypass the network HTTP proxy for loopback and LAN WebDAV targets, so uploads stop failing with HTTP 502 on phones that proxy internet traffic.
 - Remove the workout timer notification after a training session ends.

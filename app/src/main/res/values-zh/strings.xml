@@ -75,7 +75,10 @@
     <string name="label_delete_plan_message">确定要删除「%1$s」吗？此操作不可撤销。</string>
     <string name="no_exercises_yet">尚无动作</string>
     <string name="label_modify_plan">修改今日计划</string>
-    <string name="label_modify_plan_message">是否要修改今日的训练计划？这将清空今天已有的训练数据。</string>
+    <string name="label_modify_plan_message">为今天选择另一个训练日。已记录的训练组会保留。</string>
+    <string name="label_training_day_rest">休息日</string>
+    <string name="error_training_day_change">修改今日计划失败，请重试。</string>
+    <string name="label_training_day_saving">正在保存…</string>
 
     <string name="heading_select_plan_name">选择计划名称</string>
     <string name="heading_select_plan_items">选择动作</string>

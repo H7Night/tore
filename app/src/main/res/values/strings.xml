@@ -59,7 +59,10 @@
     <string name="label_missed_day">Did you miss the day?</string>
     <string name="label_import_from_other_day">Or import from another day:</string>
     <string name="label_modify_plan">Modify Today\'s Plan</string>
-    <string name="label_modify_plan_message">Do you want to modify today\'s training plan? This will clear all existing sets for today.</string>
+    <string name="label_modify_plan_message">Choose another training day for today. Your recorded sets will be kept.</string>
+    <string name="label_training_day_rest">Rest day</string>
+    <string name="error_training_day_change">Could not change today’s training day. Try again.</string>
+    <string name="label_training_day_saving">Saving…</string>
     <string name="label_import_plan">Import Plan</string>
 
     <!--Plan Import/Export-->

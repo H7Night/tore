@@ -30,6 +30,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -47,6 +50,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -61,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
@@ -103,8 +108,7 @@ fun Home(
     val extraExerciseIds by viewModel.extraExerciseIds.collectAsStateWithLifecycle()
     val timerSeconds by viewModel.timerManager.elapsedSeconds.collectAsStateWithLifecycle()
     val allExercises by viewModel.allExercises.collectAsStateWithLifecycle()
-    val availablePlanDays by viewModel.availablePlanDays.collectAsStateWithLifecycle()
-    val planDayTitles by viewModel.planDayTitles.collectAsStateWithLifecycle()
+    val planDaysWithExercises by viewModel.planDaysWithExercises.collectAsStateWithLifecycle()
     val weeklySummary by viewModel.weeklySummary.collectAsStateWithLifecycle()
     val notification = rememberWorkoutNotifications()
     val context = LocalContext.current
@@ -136,7 +140,6 @@ fun Home(
     var showResetConfirm by remember { mutableStateOf(false) }
     var addSetExercise by remember { mutableStateOf<Exercise?>(null) }
     var showAddExerciseDialog by remember { mutableStateOf(false) }
-    var showImportConfirm by remember { mutableStateOf(false) }
     var showTrainingDayPicker by remember { mutableStateOf(false) }
 
     if (showResetConfirm) {
@@ -211,34 +214,15 @@ fun Home(
         )
     }
 
-    if (showImportConfirm) {
-        AlertDialog(
-            onDismissRequest = { showImportConfirm = false },
-            title = { Text(stringResource(R.string.label_modify_plan)) },
-            text = { Text(stringResource(R.string.label_modify_plan_message)) },
-            confirmButton = {
-                Button(onClick = {
-                    showImportConfirm = false
-                    showTrainingDayPicker = true
-                }) {
-                    Text(stringResource(R.string.label_yes))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showImportConfirm = false }) {
-                    Text(stringResource(R.string.label_no))
-                }
-            },
-        )
-    }
-
-    if (showTrainingDayPicker) {
+    val currentPlanId = state.currentPlanId
+    if (showTrainingDayPicker && currentPlanId != null) {
         TrainingDayPickerDialog(
-            availableDays = availablePlanDays.keys.associateWith { planDayTitles[it].orEmpty() },
-            onSelect = { day ->
-                showTrainingDayPicker = false
-                viewModel.selectTrainingDay(day)
-            },
+            planId = currentPlanId,
+            dayCount = state.dayCount,
+            currentDay = state.dayIndex,
+            dayTitles = state.dayTitles,
+            daysWithExercises = planDaysWithExercises,
+            onSave = viewModel::selectTrainingDay,
             onDismiss = { showTrainingDayPicker = false },
         )
     }
@@ -296,7 +280,8 @@ fun Home(
                     is TrainingSessionState.Active -> {
                         TrainingActionBar(
                             onAddExercise = { showAddExerciseDialog = true },
-                            onChangePlan = { showImportConfirm = true },
+                            onChangePlan = { showTrainingDayPicker = true },
+                            canChangePlan = state.currentPlanId != null,
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         InlineTrainingContent(
@@ -317,6 +302,7 @@ fun Home(
 private fun TrainingActionBar(
     onAddExercise: () -> Unit,
     onChangePlan: () -> Unit,
+    canChangePlan: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -337,6 +323,7 @@ private fun TrainingActionBar(
         }
         OutlinedButton(
             onClick = onChangePlan,
+            enabled = canChangePlan,
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -579,37 +566,84 @@ private fun PlanInfoCard(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TrainingDayPickerDialog(
-    availableDays: Map<Int, String>,
-    onSelect: (Int) -> Unit,
+    planId: Int,
+    dayCount: Int,
+    currentDay: Int?,
+    dayTitles: Map<Int, String>,
+    daysWithExercises: Set<Int>,
+    onSave: (Int, Int, (Boolean) -> Unit) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var selected by remember(planId, currentDay) { mutableStateOf(currentDay) }
+    var saving by remember(planId) { mutableStateOf(false) }
+    var failed by remember(planId) { mutableStateOf(false) }
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!saving) onDismiss() },
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
-        Text(
-            text = stringResource(R.string.label_switch_training_day),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(16.dp),
-        )
-        Column(modifier = Modifier.padding(bottom = 32.dp)) {
-            availableDays.toSortedMap().forEach { (day, title) ->
-                OutlinedButton(
-                    onClick = { onSelect(day) },
-                    shape = MaterialTheme.shapes.medium,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    contentPadding = PaddingValues(vertical = 10.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                ) {
-                    val displayName = if (title.isNullOrBlank()) {
-                        stringResource(R.string.label_day_n, day)
-                    } else {
-                        title
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.label_switch_training_day), style = MaterialTheme.typography.titleLarge)
+            Text(
+                stringResource(R.string.label_modify_plan_message),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                items((1..dayCount).toList(), key = { it }) { day ->
+                    val title = dayTitles[day]?.takeIf { it.isNotBlank() }
+                    val dayLabel = stringResource(R.string.label_day_n, day)
+                    val isRestDay = day !in daysWithExercises
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .selectable(
+                                selected = selected == day,
+                                enabled = !saving,
+                                role = Role.RadioButton,
+                                onClick = { selected = day; failed = false },
+                            )
+                            .padding(horizontal = 4.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        RadioButton(selected = selected == day, onClick = null, enabled = !saving)
+                        Column(Modifier.weight(1f)) {
+                            Text(title ?: dayLabel, style = MaterialTheme.typography.titleMedium)
+                            if (title != null || isRestDay) {
+                                Text(
+                                    if (isRestDay) stringResource(R.string.label_training_day_rest) else dayLabel,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                     }
-                    Text(text = displayName, style = MaterialTheme.typography.labelLarge)
                 }
+            }
+            if (failed) {
+                Text(
+                    stringResource(R.string.error_training_day_change),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            Button(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                enabled = selected != null && selected != currentDay && !saving,
+                onClick = {
+                    selected?.let { day ->
+                        saving = true
+                        onSave(planId, day) { saved ->
+                            saving = false
+                            failed = !saved
+                            if (saved) onDismiss()
+                        }
+                    }
+                },
+            ) {
+                Text(stringResource(if (saving) R.string.label_training_day_saving else R.string.label_confirm))
             }
         }
     }
