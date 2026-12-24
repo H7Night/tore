@@ -96,7 +96,7 @@ class TimerManager @Inject constructor(
     }
 
     @Synchronized
-    fun setElapsedSeconds(seconds: Long) {
+    private fun setElapsedSeconds(seconds: Long) {
         clock.set(seconds)
         currentElapsedSeconds()
     }

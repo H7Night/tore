@@ -36,17 +36,17 @@ import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
@@ -62,30 +62,26 @@ class HomeViewModel @Inject constructor(
     val trainingSessionManager: TrainingSessionManager,
 ) : KenkoViewModel() {
 
-    private val planStream = planRepo.current
-    private val currentDate = flow {
-        while (true) {
-            emit(today())
-            delay(30_000)
-        }
-    }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, today())
-
-    val sessionStream = currentDate.flatMapLatest(sessionRepo::streamByDate)
+    private val currentDate = MutableStateFlow(today())
+    private val workoutDates = combine(currentDate, trainingSessionManager.sessionState) { date, state ->
+        (state as? TrainingSessionState.Active)?.date ?: date
+    }.distinctUntilChanged()
+    private val planStream = workoutDates.flatMapLatest(planRepo::currentOn)
+    private val sessionStream = workoutDates.flatMapLatest(sessionRepo::streamByDate)
     private val sessionsStream = sessionRepo.stream
 
     /** This week's completed records, counted from Monday through today. */
     val weeklySummary: StateFlow<HomeWeekSummary> = combine(sessionsStream, currentDate) { sessions, date ->
-            val monday = date.minus(date.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
-            val weekSessions = sessions.filter { session ->
-                session.date >= monday &&
-                    (session.sets.isNotEmpty() || (session.durationSeconds ?: 0L) > 0L)
-            }
-            HomeWeekSummary(
-                sessions = weekSessions.size,
-                durationSeconds = weekSessions.sumOf { it.durationSeconds ?: 0L },
-            )
+        val monday = date.minus(date.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
+        val weekSessions = sessions.filter { session ->
+            session.date in monday..date &&
+                (session.sets.isNotEmpty() || (session.durationSeconds ?: 0L) > 0L)
         }
-        .asStateFlow(HomeWeekSummary(), started = SharingStarted.Eagerly)
+        HomeWeekSummary(
+            sessions = weekSessions.size,
+            durationSeconds = weekSessions.sumOf { it.durationSeconds ?: 0L },
+        )
+    }.asStateFlow(HomeWeekSummary(), started = SharingStarted.Eagerly)
 
     private val planItemStream = combine(
         sessionStream,
@@ -97,16 +93,20 @@ class HomeViewModel @Inject constructor(
     }
 
     init {
-        launchCatching {
-            currentDate.collect { date ->
-                trainingSessionManager.resetEndedFromPreviousDay(date)
-                val existingDuration = sessionRepo.streamByDate(date).first()?.durationSeconds ?: 0L
-                if (timerManager.state.value == TimerState.IDLE) {
-                    timerManager.setElapsedSeconds(existingDuration)
-                }
+        viewModelScope.launch {
+            while (true) {
+                refreshDate()
+                delay(30_000)
             }
         }
     }
+
+    fun refreshDate() {
+        currentDate.value = today()
+    }
+
+    private fun workoutDate(): LocalDate =
+        (trainingSessionManager.sessionState.value as? TrainingSessionState.Active)?.date ?: today()
 
     val planName: StateFlow<String?> = planStream.map { it?.name }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -146,9 +146,10 @@ class HomeViewModel @Inject constructor(
     val previousSessionDate: StateFlow<LocalDate?> = combine(
         planStream,
         sessionStream,
-    ) { plan, session ->
+        workoutDates,
+    ) { plan, session, date ->
         val day = session?.dayIndexOverride ?: plan?.currentDayIndex
-        if (day == null) null else sessionRepo.previousSessionDate(today(), plan?.id, day)
+        if (day == null) null else sessionRepo.previousSessionDate(date, plan?.id, day)
     }.flatMapLatest { it ?: flowOf(null) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -170,6 +171,7 @@ class HomeViewModel @Inject constructor(
         planItemStream,
         timerManager.state,
         trainingSessionManager.sessionState,
+        workoutDates,
     ) { array: Array<*> ->
         val currentPlan = array[0] as? com.h7night.tore.domain.model.Plan
         val currentSession = array[1] as? com.h7night.tore.domain.model.Session
@@ -179,8 +181,9 @@ class HomeViewModel @Inject constructor(
         val planItems = array[3] as List<com.h7night.tore.domain.model.PlanItem>
         val timerState = array[4] as TimerState
         val trainingState = array[5] as TrainingSessionState
+        val date = array[6] as LocalDate
 
-        val isFirstSession = sessions.size <= 1 && sessions.firstOrNull()?.date == currentDate.value
+        val isFirstSession = sessions.size <= 1 && sessions.firstOrNull()?.date == date
         val dayIndex = currentSession?.dayIndexOverride ?: currentPlan?.currentDayIndex
         val dayCount = currentPlan?.dayCount ?: 7
         val dayTitle = dayIndex?.let { currentPlan?.titlesMap?.get(it) }
@@ -194,6 +197,8 @@ class HomeViewModel @Inject constructor(
             sessionDates = sessions.map { it.date }.toSet(),
             timerState = timerState,
             trainingState = trainingState,
+            date = date,
+            recordedDurationSeconds = currentSession?.takeIf { it.date == date }?.durationSeconds ?: 0L,
             planName = currentPlan?.name,
             dayIndex = dayIndex,
             dayCount = dayCount,
@@ -234,32 +239,29 @@ class HomeViewModel @Inject constructor(
     }
 
     fun endWorkout() {
+        val date = workoutDate()
         trainingSessionManager.endTraining()
         launchCatching {
-            val plan = planStream.first() ?: return@launchCatching
-            val session = sessionStream.first()
+            val plan = planRepo.currentOn(date).first() ?: return@launchCatching
+            val session = sessionRepo.streamByDate(date).first()
             if (session?.sets?.isNotEmpty() == true) {
                 val day = session.dayIndexOverride ?: plan.currentDayIndex
-                sessionRepo.updateDayIndex(today(), day)
+                sessionRepo.updateDayIndex(date, day)
                 planRepo.advanceDay(requireNotNull(plan.id), plan.currentDayIndex)
             }
         }
     }
 
-    fun dismissEndedSession() {
-        trainingSessionManager.reset()
-    }
-
     fun selectTrainingDay(dayIndex: Int) {
         launchCatching {
             if (planStream.first()?.id == null) return@launchCatching
-            sessionRepo.updateDayIndex(today(), dayIndex)
+            sessionRepo.updateDayIndex(workoutDate(), dayIndex)
         }
     }
 
     fun clearTodaySets() {
         launchCatching {
-            sessionRepo.clearSets(today())
+            sessionRepo.clearSets(workoutDate())
         }
     }
 
@@ -272,7 +274,7 @@ class HomeViewModel @Inject constructor(
     /** 多选添加动作(计划外/空动作也算入本次训练)。 */
     fun addExercises(exercises: List<Exercise>) {
         launchCatching {
-            val sessionId = sessionRepo.getSessionIdOrCreate(today())
+            val sessionId = sessionRepo.getSessionIdOrCreate(workoutDate())
             exercises.forEach { exercise ->
                 exercise.id?.let { sessionRepo.addSessionExercise(sessionId, it) }
             }
@@ -283,7 +285,7 @@ class HomeViewModel @Inject constructor(
     fun removeExtraExercise(exercise: Exercise) {
         launchCatching {
             val exerciseId = exercise.id ?: return@launchCatching
-            val sessionId = sessionRepo.streamByDate(today()).first()?.id ?: return@launchCatching
+            val sessionId = sessionRepo.streamByDate(workoutDate()).first()?.id ?: return@launchCatching
             sessionRepo.removeSessionExercise(sessionId, exerciseId)
         }
     }
@@ -303,6 +305,8 @@ data class HomeUiData(
     val isFirstSession: Boolean,
     val currentPlanId: Int?,
     val sessionDates: Set<LocalDate>,
+    val date: LocalDate = today(),
+    val recordedDurationSeconds: Long = 0L,
     val timerState: TimerState = TimerState.IDLE,
     val trainingState: TrainingSessionState = TrainingSessionState.Idle,
     val planName: String? = null,

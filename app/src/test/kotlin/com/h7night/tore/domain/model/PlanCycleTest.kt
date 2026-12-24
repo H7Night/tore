@@ -33,4 +33,24 @@ class PlanCycleTest {
         assertEquals(1, PlanCycle.nextDayIndex(1, 0))
         assertEquals(1, PlanCycle.nextDayIndex(1, -1))
     }
+
+    @Test
+    fun skipsRestDayOnlyAfterItsCalendarDateHasPassed() {
+        val trainingDays = setOf(1, 3)
+        assertEquals(2, PlanCycle.skipElapsedRestDays(2, 3, trainingDays, elapsedDays = 0))
+        assertEquals(3, PlanCycle.skipElapsedRestDays(2, 3, trainingDays, elapsedDays = 1))
+        assertEquals(3, PlanCycle.skipElapsedRestDays(2, 3, trainingDays, elapsedDays = 8))
+    }
+
+    @Test
+    fun skipsConsecutiveRestDaysAcrossCycleBoundary() {
+        val trainingDays = setOf(2, 3)
+        assertEquals(1, PlanCycle.skipElapsedRestDays(4, 4, trainingDays, elapsedDays = 1))
+        assertEquals(2, PlanCycle.skipElapsedRestDays(4, 4, trainingDays, elapsedDays = 2))
+    }
+
+    @Test
+    fun preservesPositionInPlanWithNoTrainingDays() {
+        assertEquals(2, PlanCycle.skipElapsedRestDays(2, 3, emptySet(), elapsedDays = 8))
+    }
 }
