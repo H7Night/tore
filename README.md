@@ -36,6 +36,8 @@ The name comes from the Japanese term `筋トレ`, short for `筋肉トレーニ
 
 ## Build
 
+Debug builds use the [shared development certificate](dev-signing/README.md) used by hackqing, MihealthReader, and screentime-tracker.
+
 ```bash
 # Build a debug APK
 ./gradlew assembleDebug

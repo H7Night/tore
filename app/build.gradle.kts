@@ -34,7 +34,7 @@ android {
     compileSdk = 36
 
     // 签名文件位于本地 keystore/ 目录（已被 .gitignore 忽略，不入库）。
-    // debug 签名：优先使用 keystore/debug.keystore，缺失时回退开发者本机默认 debug keystore。
+    // Debug builds use the shared development certificate committed under dev-signing/.
     // release 签名：仅本地存在 keystore/release.keystore 时启用；CI 上由 workflow 用 Secrets 签名。
     val keystoreDir = rootProject.file("keystore")
     val signingProps = Properties().apply {
@@ -63,19 +63,15 @@ android {
         includeInApk = false
     }
 
-    signingConfigs {
-        create("debugSigning") {
-            val debugKeystore = File(keystoreDir, "debug.keystore")
-            storeFile = if (debugKeystore.exists()) {
-                debugKeystore
-            } else {
-                file(System.getProperty("user.home") + "/.android/debug.keystore")
-            }
-            storePassword = signingProps.getProperty("debug.storePassword", "android")
-            keyAlias = signingProps.getProperty("debug.keyAlias", "androiddebugkey")
-            keyPassword = signingProps.getProperty("debug.keyPassword", "android")
-        }
+    signingConfigs.getByName("debug").apply {
+        storeFile = rootProject.file("dev-signing/shared-dev.p12")
+        storeType = "PKCS12"
+        storePassword = "android"
+        keyAlias = "androiddebugkey"
+        keyPassword = "android"
+    }
 
+    signingConfigs {
         create("releaseSigning") {
             storeFile = File(keystoreDir, "release.keystore")
             storePassword = signingProps.getProperty("release.storePassword", "")
@@ -87,7 +83,6 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            signingConfig = signingConfigs.getByName("debugSigning")
         }
         release {
             isMinifyEnabled = true

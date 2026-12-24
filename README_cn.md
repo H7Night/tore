@@ -36,6 +36,8 @@ tore 是一款记录力量训练和有氧训练的日志应用。
 
 ## 构建
 
+Debug 构建使用与 hackqing、MihealthReader、screentime-tracker 相同的[共享开发签名](dev-signing/README.md)。
+
 ```bash
 # 构建debug APK
 ./gradlew assembleDebug
