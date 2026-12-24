@@ -64,11 +64,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.h7night.tore.R
 import com.h7night.tore.domain.model.Exercise
 import com.h7night.tore.domain.model.TrainingExercise
-import com.h7night.tore.domain.model.today
 import com.h7night.tore.ui.component.DeletableSetItem
 import com.h7night.tore.ui.component.DeleteIconButton
 import com.h7night.tore.ui.component.SetDeleteDialog
@@ -99,12 +100,19 @@ fun Home(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sessionSets by viewModel.sessionSets.collectAsStateWithLifecycle()
     val extraExerciseIds by viewModel.extraExerciseIds.collectAsStateWithLifecycle()
-    val timerSeconds by viewModel.timerManager.elapsedSeconds.collectAsStateWithLifecycle()
+    val activeTimerSeconds by viewModel.timerManager.elapsedSeconds.collectAsStateWithLifecycle()
+    val timerSeconds = if (state.timerState == TimerState.IDLE) {
+        state.recordedDurationSeconds
+    } else {
+        activeTimerSeconds
+    }
     val allExercises by viewModel.allExercises.collectAsStateWithLifecycle()
     val availablePlanDays by viewModel.availablePlanDays.collectAsStateWithLifecycle()
     val planDayTitles by viewModel.planDayTitles.collectAsStateWithLifecycle()
     val weeklySummary by viewModel.weeklySummary.collectAsStateWithLifecycle()
     val notifState = rememberNotificationPermissionState()
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshDate() }
 
     var showEndConfirm by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
@@ -165,7 +173,7 @@ fun Home(
     addSetExercise?.let { exercise ->
         AddSetSheet(
             exercise = exercise,
-            date = today(),
+            date = state.date,
             onDismiss = { addSetExercise = null },
         )
     }
@@ -271,9 +279,9 @@ fun Home(
                 }
 
                 when (state.trainingState) {
-                    is TrainingSessionState.Idle,
-                    is TrainingSessionState.Ended -> {
+                    is TrainingSessionState.Idle -> {
                         PlanInfoCard(
+                            date = state.date.toString(),
                             isPlanSelected = state.isPlanSelected,
                             planName = state.planName,
                             dayTitle = state.dayTitle,
@@ -472,6 +480,7 @@ private fun WeeklySummaryCard(
 
 @Composable
 private fun PlanInfoCard(
+    date: String,
     isPlanSelected: Boolean,
     planName: String?,
     dayTitle: String?,
@@ -505,7 +514,7 @@ private fun PlanInfoCard(
                     Spacer(modifier = Modifier.height(2.dp))
                 }
                 Text(
-                    text = today().toString(),
+                    text = date,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -98,17 +98,6 @@ class TimerManager @Inject constructor(
         TimerService.stop(context)
     }
 
-    fun forceStop() {
-        _state.value = TimerState.IDLE
-        tickerJob?.cancel()
-        tickerJob = null
-        _elapsedSeconds.value = 0L
-    }
-
-    fun setElapsedSeconds(seconds: Long) {
-        _elapsedSeconds.value = seconds
-    }
-
     private fun startTicker() {
         tickerJob?.cancel()
         tickerJob = scope.launch {
