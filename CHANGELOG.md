@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Upload and restore workout database backups from Backup & Restore with WebDAV, with an option to save and verify the connection.
 
 ### Changed
+- Outline today in the activity heatmap and highlight it with a distinct fill when a workout is recorded.
 - Put Settings at the end of the bottom navigation and make the Home training day easier to see and switch.
 - Use explicit weighted and bodyweight controls, preserving the additional load when switching modes.
 - Set the appearance mode and color style together under Theme.

@@ -37,8 +37,8 @@ fun aggregateStatistics(
     val tagDict = buildTagDict(exercises, allTags)
     val bodyParts = buildBodyParts(allTags)
     val monday = today.minus(today.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
-    val dates = summaries.map { it.date }.toSet()
-    val countByDate = summaries.groupBy { it.date }.mapValues { it.value.size }
+    val countByDate = summaries.filter(SessionSummary::hasRecordedWorkout).groupingBy { it.date }.eachCount()
+    val dates = countByDate.keys
 
     val weeklyCounts = aggregateByBodyPart(summaries, { it >= monday }, tagDict)
     val monthlyCounts = aggregateByBodyPart(
