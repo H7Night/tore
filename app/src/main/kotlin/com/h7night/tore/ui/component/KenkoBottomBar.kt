@@ -30,6 +30,7 @@ import com.h7night.tore.R
 import com.h7night.tore.ui.feature.home.navigation.HomeRoute
 import com.h7night.tore.ui.feature.profile.navigation.ProfileRoute
 import com.h7night.tore.ui.feature.session.navigation.SessionRoute
+import com.h7night.tore.ui.feature.settings.navigation.SettingsRoute
 import com.h7night.tore.ui.feature.statistics.navigation.StatisticsRoute
 import com.h7night.tore.ui.theme.KenkoIcons
 
@@ -40,6 +41,7 @@ fun KenkoBottomBar(
     onHistoryClick: () -> Unit,
     onStatisticsClick: () -> Unit,
     onProfileClick: () -> Unit,
+    onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // 固定底部导航栏(非悬浮):作为 Scaffold 的 bottomBar 全宽贴合屏幕底部,
@@ -118,6 +120,13 @@ fun KenkoBottomBar(
                     style = MaterialTheme.typography.labelMedium,
                 )
             },
+            alwaysShowLabel = true,
+        )
+        NavigationBarItem(
+            selected = currentRouteName == SettingsRoute::class.qualifiedName,
+            onClick = onSettingsClick,
+            icon = { Icon(KenkoIcons.Settings, contentDescription = null, modifier = Modifier.size(24.dp)) },
+            label = { Text(stringResource(R.string.label_settings), style = MaterialTheme.typography.labelMedium) },
             alwaysShowLabel = true,
         )
     }

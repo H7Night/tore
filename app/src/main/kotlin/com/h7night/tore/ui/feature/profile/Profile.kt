@@ -91,14 +91,12 @@ fun Profile(
     onExercisesClick: () -> Unit,
     onAddExerciseClick: () -> Unit,
     onPlanClick: () -> Unit,
-    onSettingsClick: () -> Unit,
     showBackButton: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Profile(
         state = state,
         onBackPress = onBackPress,
-        onSettingsClick = onSettingsClick,
         onPlanClick = onPlanClick,
         onAddExerciseClick = onAddExerciseClick,
         onExercisesClick = onExercisesClick,
@@ -118,7 +116,6 @@ fun Profile(
 private fun Profile(
     state: ProfileUiState,
     onBackPress: () -> Unit,
-    onSettingsClick: () -> Unit,
     onPlanClick: () -> Unit,
     onAddExerciseClick: () -> Unit,
     onExercisesClick: () -> Unit,
@@ -180,17 +177,6 @@ private fun Profile(
             TopAppBar(
                 title = { Text(text = stringResource(R.string.label_profile)) },
                 navigationIcon = { if (showBackButton) BackButton(onBackPress) },
-                actions = {
-                    TooltipIconButton(
-                        tooltip = stringResource(R.string.label_settings),
-                        onClick = onSettingsClick,
-                    ) {
-                        Icon(
-                            painter = KenkoIcons.Settings,
-                            contentDescription = stringResource(R.string.label_settings),
-                        )
-                    }
-                },
             )
         },
         containerColor = MaterialTheme.colorScheme.surface,
@@ -582,7 +568,6 @@ private fun ProfileNoPlanPreview() {
         Profile(
             state = ProfileUiState(12, false, "Push-Pull-Leg", emptyList(), PlanStat(12, 5)),
             onBackPress = { },
-            onSettingsClick = { },
             onPlanClick = { },
             onAddExerciseClick = { },
             onExercisesClick = { },
@@ -604,7 +589,6 @@ private fun ProfilePreview() {
         Profile(
             state = ProfileUiState(12, true, "Push-Pull-Leg", emptyList(), PlanStat(12, 5)),
             onBackPress = { },
-            onSettingsClick = { },
             onPlanClick = { },
             onAddExerciseClick = { },
             onExercisesClick = { },

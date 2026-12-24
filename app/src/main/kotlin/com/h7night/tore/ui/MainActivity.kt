@@ -53,6 +53,8 @@ import com.h7night.tore.ui.feature.session.navigation.SessionDetailRoute
 import com.h7night.tore.ui.feature.session.navigation.navigateToSessionDetail
 import com.h7night.tore.ui.feature.session.navigation.SessionRoute
 import com.h7night.tore.ui.feature.session.navigation.navigateToSessions
+import com.h7night.tore.ui.feature.settings.navigation.SettingsRoute
+import com.h7night.tore.ui.feature.settings.navigation.navigateToSettings
 import com.h7night.tore.ui.feature.statistics.navigation.StatisticsRoute
 import com.h7night.tore.ui.feature.statistics.navigation.navigateToStatistics
 import com.h7night.tore.ui.navigation.KenkoNavHost
@@ -142,6 +144,7 @@ class MainActivity : AppCompatActivity() {
                         currentRouteName == profileRouteName ||
                         currentRouteName == sessionRouteName ||
                         currentRouteName == statisticsRouteName ||
+                        currentRouteName == SettingsRoute::class.qualifiedName ||
                         (currentRouteName == sessionDetailRouteName && 
                           backStackEntry?.arguments?.getBoolean("showBackButton") == false)
 
@@ -186,6 +189,15 @@ class MainActivity : AppCompatActivity() {
                                             launchSingleTop = true
                                             restoreState = true
                                         }
+                                    )
+                                },
+                                onSettingsClick = {
+                                    navController.navigateToSettings(
+                                        navOptions = navOptions {
+                                            popUpTo(HomeRoute) { saveState = true }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        },
                                     )
                                 }
                             )

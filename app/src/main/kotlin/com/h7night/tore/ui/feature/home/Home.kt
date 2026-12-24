@@ -19,6 +19,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,19 +34,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -63,6 +63,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -104,6 +105,7 @@ fun Home(
     onCurrentPlanClick: (Int) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val date by viewModel.currentDate.collectAsStateWithLifecycle()
     val sessionSets by viewModel.sessionSets.collectAsStateWithLifecycle()
     val extraExerciseIds by viewModel.extraExerciseIds.collectAsStateWithLifecycle()
     val timerSeconds by viewModel.timerManager.elapsedSeconds.collectAsStateWithLifecycle()
@@ -240,6 +242,7 @@ fun Home(
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState()),
             ) {
+                TodayHeader(date = date, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                 TimerCard(
                     timerState = state.timerState,
                     elapsedSeconds = timerSeconds,
@@ -269,6 +272,7 @@ fun Home(
                             isRestDay = state.isRestDay,
                             todayExercises = state.todayExercises,
                             onSelectPlanClick = onSelectPlanClick,
+                            onPlanDetails = state.currentPlanId?.let { id -> { onCurrentPlanClick(id) } },
                             onSwitchTrainingDay = { showTrainingDayPicker = true },
                         )
                         Spacer(modifier = Modifier.height(12.dp))
@@ -278,6 +282,14 @@ fun Home(
                         )
                     }
                     is TrainingSessionState.Active -> {
+                        state.dayIndex?.let { day ->
+                            Text(
+                                text = state.dayTitle?.takeIf { it.isNotBlank() }
+                                    ?: stringResource(R.string.label_day_n, day),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            )
+                        }
                         TrainingActionBar(
                             onAddExercise = { showAddExerciseDialog = true },
                             onChangePlan = { showTrainingDayPicker = true },
@@ -461,6 +473,19 @@ private fun WeeklySummaryCard(
 }
 
 @Composable
+private fun TodayHeader(date: LocalDate, modifier: Modifier = Modifier) {
+    val locale = LocalConfiguration.current.locales[0]
+    val dateLabel = remember(date, locale) {
+        java.time.LocalDate.of(date.year, date.month.ordinal + 1, date.dayOfMonth)
+            .format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG).withLocale(locale))
+    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(stringResource(R.string.label_today_training), style = MaterialTheme.typography.titleLarge)
+        Text(dateLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
 private fun PlanInfoCard(
     isPlanSelected: Boolean,
     planName: String?,
@@ -468,95 +493,50 @@ private fun PlanInfoCard(
     dayIndex: Int?,
     dayCount: Int,
     isRestDay: Boolean,
-    todayExercises: List<Exercise> = emptyList(),
+    todayExercises: List<Exercise>,
     onSelectPlanClick: () -> Unit,
+    onPlanDetails: (() -> Unit)?,
     onSwitchTrainingDay: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     if (!isPlanSelected) {
         SelectPlanPrompt(onSelectPlanClick = onSelectPlanClick)
         return
     }
+    if (dayIndex == null) return
 
     Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        Row(modifier = Modifier.padding(14.dp)) {
-            Column(modifier = Modifier.weight(1f)) {
-                if (planName != null) {
-                    Text(
-                        text = planName,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                }
-                Text(
-                    text = today().toString(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = stringResource(R.string.label_day_progress, dayIndex ?: 1, dayCount),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                val trainingTitle = dayTitle ?: stringResource(R.string.label_day_n, dayIndex ?: 1)
-                Text(
-                    text = when {
-                        isRestDay -> stringResource(R.string.label_today_rest)
-                        else -> "${stringResource(R.string.label_today_plan)}: $trainingTitle"
-                    },
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                if (!isRestDay && todayExercises.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    todayExercises.forEachIndexed { index, exercise ->
-                        Text(
-                            text = "${index + 1}. ${exercise.name}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 1.dp),
-                        )
-                    }
-                }
-                if (isRestDay) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    OutlinedButton(onClick = onSwitchTrainingDay) {
-                        Text(stringResource(R.string.label_train_other_day), style = MaterialTheme.typography.labelSmall)
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!planName.isNullOrBlank()) {
+                Text(planName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(
+                text = if (isRestDay) stringResource(R.string.label_today_rest)
+                    else dayTitle?.takeIf { it.isNotBlank() } ?: stringResource(R.string.label_day_n, dayIndex),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            Text(
+                text = stringResource(R.string.label_day_progress, dayIndex, dayCount),
+                style = MaterialTheme.typography.bodySmall.numbers(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (todayExercises.isNotEmpty()) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    todayExercises.forEach { exercise ->
+                        Text(exercise.name, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
-            if (!isRestDay) {
-                var menuExpanded by remember { mutableStateOf(false) }
-                Box {
-                    TooltipIconButton(
-                        tooltip = stringResource(R.string.label_more_options),
-                        onClick = { menuExpanded = true },
-                    ) {
-                        Icon(
-                            Icons.Default.MoreVert,
-                            contentDescription = stringResource(R.string.label_more_options),
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false },
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.label_switch_training_day), style = MaterialTheme.typography.bodySmall) },
-                            onClick = {
-                                menuExpanded = false
-                                onSwitchTrainingDay()
-                            },
-                        )
-                    }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onSwitchTrainingDay) {
+                    Text(stringResource(R.string.label_switch_training_day))
+                }
+                if (onPlanDetails != null) {
+                    TextButton(onClick = onPlanDetails) { Text(stringResource(R.string.label_edit_plan)) }
                 }
             }
         }
@@ -591,7 +571,10 @@ private fun TrainingDayPickerDialog(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            LazyColumn(
+                modifier = Modifier.weight(1f, fill = false).selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 items((1..dayCount).toList(), key = { it }) { day ->
                     val title = dayTitles[day]?.takeIf { it.isNotBlank() }
                     val dayLabel = stringResource(R.string.label_day_n, day)

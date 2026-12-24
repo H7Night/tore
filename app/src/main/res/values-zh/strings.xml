@@ -370,7 +370,7 @@
     <string name="label_day_progress">第 %1$d/%2$d 天</string>
     <string name="label_rest_day">休息日</string>
     <string name="label_rest_short">休</string>
-    <string name="label_today_rest">今日休息 — 可从菜单选择其他训练日训练</string>
+    <string name="label_today_rest">今日休息</string>
     <string name="label_switch_training_day">切换训练日</string>
     <string name="label_add_day">新增训练日</string>
     <string name="label_rename_day">重命名</string>
@@ -472,4 +472,5 @@
     <string name="label_webdav_saved_unverified">连接已保存，服务器验证失败。</string>
     <string name="error_webdav_save">无法保存 WebDAV 连接。</string>
     <string name="error_webdav_load">无法读取已保存的 WebDAV 连接，请重新填写。</string>
+    <string name="label_today_training">今日训练</string>
 </resources>

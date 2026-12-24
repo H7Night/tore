@@ -44,7 +44,6 @@ fun NavGraphBuilder.profile(
     onExercisesClick: () -> Unit,
     onAddExerciseClick: () -> Unit,
     onPlanClick: () -> Unit,
-    onSettingsClick: () -> Unit,
 ) {
     composable<ProfileRoute>(
         enterTransition = { tabEnter() },
@@ -60,7 +59,6 @@ fun NavGraphBuilder.profile(
             onExercisesClick = onExercisesClick,
             onAddExerciseClick = onAddExerciseClick,
             onPlanClick = onPlanClick,
-            onSettingsClick = onSettingsClick,
             showBackButton = route.showBackButton,
         )
     }

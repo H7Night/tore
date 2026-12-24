@@ -65,7 +65,7 @@ class HomeViewModel @Inject constructor(
 ) : KenkoViewModel() {
 
     private val planStream = planRepo.current
-    private val currentDate = flow {
+    val currentDate = flow {
         while (true) {
             emit(today())
             delay(30_000)

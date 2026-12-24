@@ -373,7 +373,7 @@
     <string name="label_day_progress">Day %1$d/%2$d</string>
     <string name="label_rest_day">Rest Day</string>
     <string name="label_rest_short">Rest</string>
-    <string name="label_today_rest">Rest Day — train another day from the menu</string>
+    <string name="label_today_rest">Rest day</string>
     <string name="label_switch_training_day">Switch training day</string>
     <string name="label_add_day">Add training day</string>
     <string name="label_rename_day">Rename</string>
@@ -476,4 +476,5 @@
     <string name="label_webdav_saved_unverified">Connection saved. Server verification failed.</string>
     <string name="error_webdav_save">Could not save the WebDAV connection.</string>
     <string name="error_webdav_load">Could not read the saved WebDAV connection. Enter it again.</string>
+    <string name="label_today_training">Today’s workout</string>
 </resources>
