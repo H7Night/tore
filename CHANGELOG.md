@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The Home timer clears the displayed time from finished workouts when the date changes.
+- Training plans advance past elapsed rest days even when the app was closed throughout the rest period.
+
 ## [2.0.1] - 2026-11-14
 
 ### Fixed
