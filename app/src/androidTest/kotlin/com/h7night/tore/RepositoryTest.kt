@@ -113,6 +113,33 @@ class RepositoryTest {
     }
 
     @Test
+    fun changingTodaysTrainingDayPreservesSetsAndSchedule() = runTest {
+        val planId = planRepo.createPlan("Day switch")
+        planRepo.updatePlan(
+            assertNotNull(planRepo.plan(planId))
+                .withDayTitle(2, "Upper body")
+                .withDayTitle(3, "Recovery"),
+        )
+        planRepo.setCurrent(planId)
+        val date = kotlinx.datetime.LocalDate(2000, 1, 1)
+        val sessionId = sessionRepo.getSessionIdOrCreate(date)
+        val exercise = exerciseRepo.stream.first().first()
+        sessionRepo.addSet(sessionId, Set(repsOrDuration = 8, weight = 20F, exercise = exercise))
+
+        sessionRepo.updateDayIndex(date, 2)
+        val training = assertNotNull(sessionRepo.streamByDate(date).first())
+        assertEquals(2, training.dayIndexOverride)
+        assertEquals("Upper body", training.dayTitleOverride)
+
+        sessionRepo.updateDayIndex(date, 3)
+        val recovery = assertNotNull(sessionRepo.streamByDate(date).first())
+        assertEquals(3, recovery.dayIndexOverride)
+        assertEquals("Recovery", recovery.dayTitleOverride)
+        assertEquals(training.sets, recovery.sets)
+        assertEquals(1, planRepo.plan(planId)?.currentDayIndex)
+    }
+
+    @Test
     fun planCycleAdvanceAndOverride() = runTest {
         val planId = planRepo.createPlan("cycle")
         assertEquals(7, planRepo.plan(planId)?.dayCount)

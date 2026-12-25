@@ -83,11 +83,11 @@ interface SessionDao {
     @Query(
         """
         UPDATE sessions
-        SET dayIndexOverride = :dayIndex
-        WHERE date = :date
+        SET dayIndexOverride = :dayIndex, dayTitleOverride = :dayTitle
+        WHERE id = :sessionId
         """,
     )
-    suspend fun updateDayIndexOverride(date: EpochDays, dayIndex: Int)
+    suspend fun updateTrainingDay(sessionId: Int, dayIndex: Int, dayTitle: String?)
 
     @Query(
         """

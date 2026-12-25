@@ -33,6 +33,7 @@ import com.h7night.tore.ui.component.timer.TrainingSessionState
 import com.h7night.tore.utils.asStateFlow
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -62,7 +63,8 @@ class HomeViewModel @Inject constructor(
     val trainingSessionManager: TrainingSessionManager,
 ) : KenkoViewModel() {
 
-    private val currentDate = MutableStateFlow(today())
+    private val observedDate = MutableStateFlow(today())
+    val currentDate: StateFlow<LocalDate> = observedDate
     private val workoutDates = combine(currentDate, trainingSessionManager.sessionState) { date, state ->
         (state as? TrainingSessionState.Active)?.date ?: date
     }.distinctUntilChanged()
@@ -89,7 +91,7 @@ class HomeViewModel @Inject constructor(
         planRepo.planItems
     ) { session, plan, planItems ->
         val day = session?.dayIndexOverride ?: plan?.currentDayIndex
-        planItems.filter { day != null && it.dayIndex == day }
+        planItems.filter { it.planId == plan?.id && it.dayIndex == day }
     }
 
     init {
@@ -102,7 +104,7 @@ class HomeViewModel @Inject constructor(
     }
 
     fun refreshDate() {
-        currentDate.value = today()
+        observedDate.value = today()
     }
 
     private fun workoutDate(): LocalDate =
@@ -134,14 +136,10 @@ class HomeViewModel @Inject constructor(
         if (id == null) flowOf(emptyList()) else sessionRepo.streamSessionExerciseIds(id)
     }.asStateFlow(emptyList(), started = SharingStarted.Eagerly)
 
-    val availablePlanDays: StateFlow<Map<Int, List<com.h7night.tore.domain.model.PlanItem>>> =
-        planRepo.planItems.map { items ->
-            items.groupBy { it.dayIndex }
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
-
-    val planDayTitles: StateFlow<Map<Int, String>> = planStream.map { plan ->
-        plan?.titlesMap ?: emptyMap()
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+    val planDaysWithExercises: StateFlow<Set<Int>> =
+        combine(planStream, planRepo.planItems) { plan, items ->
+            items.filter { it.planId == plan?.id }.map { it.dayIndex }.toSet()
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
     val previousSessionDate: StateFlow<LocalDate?> = combine(
         planStream,
@@ -204,7 +202,8 @@ class HomeViewModel @Inject constructor(
             dayCount = dayCount,
             isRestDay = isRestDay,
             dayTitle = dayTitle,
-            todayExercises = planItems.mapNotNull { it.exercise },
+            todayExercises = planItems.map { it.exercise },
+            dayTitles = currentPlan?.titlesMap.orEmpty(),
         )
     }.asStateFlow(
         HomeUiData(
@@ -252,10 +251,23 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun selectTrainingDay(dayIndex: Int) {
-        launchCatching {
-            if (planStream.first()?.id == null) return@launchCatching
-            sessionRepo.updateDayIndex(workoutDate(), dayIndex)
+    fun selectTrainingDay(planId: Int, dayIndex: Int, onComplete: (Boolean) -> Unit) {
+        val date = workoutDate()
+        viewModelScope.launch {
+            val saved = try {
+                val plan = planRepo.currentOn(date).first()
+                if (plan?.id == planId && dayIndex in 1..plan.dayCount) {
+                    sessionRepo.updateDayIndex(date, dayIndex)
+                    true
+                } else {
+                    false
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                false
+            }
+            onComplete(saved)
         }
     }
 
@@ -312,6 +324,7 @@ data class HomeUiData(
     val planName: String? = null,
     val dayIndex: Int? = null,
     val dayCount: Int = 7,
+    val dayTitles: Map<Int, String> = emptyMap(),
     val isRestDay: Boolean = false,
     val dayTitle: String? = null,
     val todayExercises: List<com.h7night.tore.domain.model.Exercise> = emptyList(),

@@ -53,7 +53,6 @@ import com.h7night.tore.R
 import com.h7night.tore.domain.model.settings.ColorPalette
 import com.h7night.tore.domain.model.settings.Language
 import com.h7night.tore.domain.model.settings.Theme
-import com.h7night.tore.ui.component.BackButton
 import com.h7night.tore.utils.toFormat
 import com.h7night.tore.ui.component.SelectionDialog
 import com.h7night.tore.ui.component.SettingsGroup
@@ -65,7 +64,6 @@ import com.h7night.tore.ui.theme.KenkoTheme
 @Composable
 fun Settings(
     viewModel: SettingsViewModel,
-    onBackPress: () -> Unit,
     onTagManagementClick: () -> Unit,
     onBackupClick: () -> Unit,
     onPermissionsClick: () -> Unit,
@@ -78,7 +76,6 @@ fun Settings(
         onSelectTheme = viewModel::updateTheme,
         onSelectColorPalette = viewModel::updateColorPalette,
         onToggleBodyWeight = viewModel::updateBodyWeightEnabled,
-        onBackPress = onBackPress,
         onTagManagementClick = onTagManagementClick,
         onBackupClick = onBackupClick,
         onPermissionsClick = onPermissionsClick,
@@ -94,7 +91,6 @@ private fun Settings(
     onSelectTheme: (Theme) -> Unit,
     onSelectColorPalette: (ColorPalette) -> Unit,
     onToggleBodyWeight: (Boolean) -> Unit,
-    onBackPress: () -> Unit,
     onTagManagementClick: () -> Unit,
     onBackupClick: () -> Unit,
     onPermissionsClick: () -> Unit,
@@ -183,7 +179,6 @@ private fun Settings(
         topBar = {
             TopAppBar(
                 title = { Text(text = stringResource(R.string.label_settings)) },
-                navigationIcon = { BackButton(onClick = onBackPress) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                     scrolledContainerColor = MaterialTheme.colorScheme.surface,
@@ -307,7 +302,6 @@ private fun SettingsPreview() {
             onSelectTheme = {},
             onSelectColorPalette = {},
             onToggleBodyWeight = {},
-            onBackPress = {},
             onTagManagementClick = {},
             onBackupClick = {},
             onPermissionsClick = {},

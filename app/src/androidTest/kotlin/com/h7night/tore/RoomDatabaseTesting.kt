@@ -122,6 +122,7 @@ class RoomDatabaseTesting {
             MIGRATION_19_20,
             com.h7night.tore.data.local.MIGRATION_20_22,
             com.h7night.tore.data.local.MIGRATION_21_22,
+            com.h7night.tore.data.local.MIGRATION_22_23,
         ).build()
         val exercises = updatedDb.exerciseDao().stream().first()
         val planHistory = updatedDb.historyDao().getCurrent()
@@ -298,6 +299,9 @@ class RoomDatabaseTesting {
     @Test
     fun schemaMigration21To22() = verifyMigrationSchema(21, com.h7night.tore.data.local.MIGRATION_21_22)
 
+    @Test
+    fun schemaMigration22To23() = verifyMigrationSchema(22, com.h7night.tore.data.local.MIGRATION_22_23)
+
     private fun verifyMigrationSchema(version: Int, migration: androidx.room.migration.Migration) {
         helper.createDatabase(DB_NAME, version).apply {
             execSQL("INSERT INTO exercises (id, name, countType, isBodyweight, equipment, primaryTagId) VALUES (1, 'Press', 'REPS', 0, NULL, NULL)")
@@ -338,6 +342,7 @@ class RoomDatabaseTesting {
             MIGRATION_19_20,
             com.h7night.tore.data.local.MIGRATION_20_22,
             com.h7night.tore.data.local.MIGRATION_21_22,
+            com.h7night.tore.data.local.MIGRATION_22_23,
         ).build()
         val plan = updatedDb.planDao().getPlanById(1)
         assertEquals(7, plan?.dayCount)

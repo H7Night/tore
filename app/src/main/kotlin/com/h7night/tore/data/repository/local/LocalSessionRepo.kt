@@ -149,17 +149,10 @@ class LocalSessionRepo @Inject constructor(
     }
 
     override suspend fun updateDayIndex(date: LocalDate, dayIndex: Int) {
-        getSessionIdOrCreate(date)
-        dao.updateDayIndexOverride(date.toLocalEpochDays(), dayIndex)
-        // 同步写入训练日名称快照,保证历史记录不随计划名称修改而变化。
-        updateDayTitleSnapshot(date, dayIndex)
-    }
-
-    private suspend fun updateDayTitleSnapshot(date: LocalDate, dayIndex: Int) {
-        val sessionId = dao.getSessionId(date.toLocalEpochDays()) ?: return
-        val planId = dao.getSessionPlanId(sessionId) ?: return
-        val title = planDao.getPlanById(planId)?.dayTitlesMap()?.get(dayIndex)
-        dao.updateDayTitleOverride(sessionId, title)
+        val sessionId = getSessionIdOrCreate(date)
+        val planId = dao.getSessionPlanId(sessionId)
+        val title = planId?.let { planDao.getPlanById(it)?.dayTitlesMap()?.get(dayIndex) }
+        dao.updateTrainingDay(sessionId, dayIndex, title)
     }
 
     override suspend fun snapshotPlanDayTitles(planId: Int) {

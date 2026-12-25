@@ -75,7 +75,10 @@
     <string name="label_delete_plan_message">确定要删除「%1$s」吗？此操作不可撤销。</string>
     <string name="no_exercises_yet">尚无动作</string>
     <string name="label_modify_plan">修改今日计划</string>
-    <string name="label_modify_plan_message">是否要修改今日的训练计划？这将清空今天已有的训练数据。</string>
+    <string name="label_modify_plan_message">为今天选择另一个训练日。已记录的训练组会保留。</string>
+    <string name="label_training_day_rest">休息日</string>
+    <string name="error_training_day_change">修改今日计划失败，请重试。</string>
+    <string name="label_training_day_saving">正在保存…</string>
 
     <string name="heading_select_plan_name">选择计划名称</string>
     <string name="heading_select_plan_items">选择动作</string>
@@ -226,6 +229,8 @@
     <string name="label_total_times">总计 %1$d 次</string>
     <string name="label_session_count_unit">次训练</string>
     <string name="label_week_sessions">训练次数</string>
+    <string name="label_heatmap_today_trained">今天，已记录训练</string>
+    <string name="label_heatmap_today_untrained">今天，暂无训练记录</string>
     <string name="label_heatmap_less">少</string>
     <string name="label_heatmap_more">多</string>
     <string name="label_max_week">最高 %1$d 次/周</string>
@@ -367,7 +372,7 @@
     <string name="label_day_progress">第 %1$d/%2$d 天</string>
     <string name="label_rest_day">休息日</string>
     <string name="label_rest_short">休</string>
-    <string name="label_today_rest">今日休息 — 可从菜单选择其他训练日训练</string>
+    <string name="label_today_rest">今日休息</string>
     <string name="label_switch_training_day">切换训练日</string>
     <string name="label_add_day">新增训练日</string>
     <string name="label_rename_day">重命名</string>
@@ -469,4 +474,5 @@
     <string name="label_webdav_saved_unverified">连接已保存，服务器验证失败。</string>
     <string name="error_webdav_save">无法保存 WebDAV 连接。</string>
     <string name="error_webdav_load">无法读取已保存的 WebDAV 连接，请重新填写。</string>
+    <string name="label_today_training">今日训练</string>
 </resources>

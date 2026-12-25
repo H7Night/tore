@@ -23,6 +23,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,6 +43,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -96,9 +99,7 @@ fun HeatmapCard(
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp),
             ) {
-                HeatmapGrid(
-                    data = data,
-                )
+                HeatmapGrid(data = data, today = today)
             }
             HeatmapLegend(
                 modifier = Modifier
@@ -184,17 +185,20 @@ fun YearHeatmap(
 @Composable
 private fun HeatmapGrid(
     data: HeatmapDisplayData,
+    today: LocalDate,
     modifier: Modifier = Modifier,
 ) {
-    val primary = MaterialTheme.colorScheme.primary
-    val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHighest
-    val futureColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val colors = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.extraSmall
+    val todayBorder = BorderStroke(1.5.dp, colors.onSurface)
+    val inactiveBorder = BorderStroke(1.dp, colors.outlineVariant)
+    val todayTrainingColor = if (colors.tertiary == colors.primary) colors.tertiaryContainer else colors.tertiary
     val levels = listOf(
-        surfaceColor,
-        primary.copy(alpha = 0.25f),
-        primary.copy(alpha = 0.5f),
-        primary.copy(alpha = 0.75f),
-        primary
+        colors.surfaceContainerHighest,
+        colors.primary.copy(alpha = 0.25f),
+        colors.primary.copy(alpha = 0.5f),
+        colors.primary.copy(alpha = 0.75f),
+        colors.primary,
     )
     val animatedProgress = remember { Animatable(0f) }
     LaunchedEffect(data) {
@@ -205,85 +209,106 @@ private fun HeatmapGrid(
         )
     }
 
-    val cellSize = 13.dp
     val cellGap = 3.dp
     val labelWidth = 22.dp
     val weekdays = stringArrayResource(R.array.day_of_week_short)
 
-    Column(modifier = modifier) {
-        // Month labels on top
-        Box(modifier = Modifier.padding(start = labelWidth)) {
-            data.monthLabels.forEach { (weekIndex, label) ->
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    modifier = Modifier.padding(start = (cellSize + cellGap) * weekIndex)
-                )
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val weekCount = data.weeks.size.coerceAtLeast(1)
+        val available = maxWidth - labelWidth - cellGap * (weekCount - 1)
+        val cellSize = (available / weekCount).coerceIn(1.dp, 13.dp)
+        Column {
+            // Month labels on top
+            Box(modifier = Modifier.padding(start = labelWidth)) {
+                data.monthLabels.forEach { (weekIndex, label) ->
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        modifier = Modifier.padding(start = (cellSize + cellGap) * weekIndex)
+                    )
+                }
             }
-        }
-        Spacer(Modifier.height(4.dp))
-        Row {
-            // Weekday labels on left (Mon/Wed/Fri = indices 0/2/4)
-            Column(
-                modifier = Modifier.width(labelWidth),
-                verticalArrangement = Arrangement.spacedBy(cellGap)
-            ) {
-                repeat(7) { idx ->
-                    Box(modifier = Modifier.size(cellSize)) {
-                        // Only show Mon/Wed/Fri, but keep seven rows so labels align with the grid.
-                        if (idx == 0 || idx == 2 || idx == 4) {
-                            Text(
-                                text = weekdays[idx],
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = TextAlign.Center
-                            )
+            Spacer(Modifier.height(4.dp))
+            Row {
+                // Weekday labels on left (Mon/Wed/Fri = indices 0/2/4)
+                Column(
+                    modifier = Modifier.width(labelWidth),
+                    verticalArrangement = Arrangement.spacedBy(cellGap)
+                ) {
+                    repeat(7) { idx ->
+                        Box(modifier = Modifier.size(cellSize)) {
+                            // Only show Mon/Wed/Fri, but keep seven rows so labels align with the grid.
+                            if (idx == 0 || idx == 2 || idx == 4) {
+                                Text(
+                                    text = weekdays[idx],
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
                     }
                 }
-            }
-            // Grid
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(cellGap)
-            ) {
-                data.weeks.forEach { week ->
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(cellGap)
-                    ) {
-                        week.days.forEach { day ->
-                            val level = when {
-                                day.isFuture -> 5
-                                day.count == 0 -> 0
-                                data.maxCount == 0 -> 0
-                                else -> {
-                                    val ratio = day.count.toFloat() / data.maxCount
-                                    when {
-                                        ratio <= 0.25f -> 1
-                                        ratio <= 0.5f -> 2
-                                        ratio <= 0.75f -> 3
-                                        else -> 4
+                // Grid
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(cellGap)
+                ) {
+                    data.weeks.forEach { week ->
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(cellGap)
+                        ) {
+                            week.days.forEach { day ->
+                                val level = when {
+                                    day.isFuture -> 5
+                                    day.count == 0 -> 0
+                                    data.maxCount == 0 -> 0
+                                    else -> {
+                                        val ratio = day.count.toFloat() / data.maxCount
+                                        when {
+                                            ratio <= 0.25f -> 1
+                                            ratio <= 0.5f -> 2
+                                            ratio <= 0.75f -> 3
+                                            else -> 4
+                                        }
                                     }
                                 }
+                                val isToday = day.date == today
+                                val trainedToday = isToday && day.count > 0
+                                val fill = when {
+                                    trainedToday -> todayTrainingColor
+                                    day.isFuture -> colors.surfaceContainerHigh
+                                    else -> levels[level]
+                                }
+                                val visibleFill = if (level in 1..4 && !trainedToday) {
+                                    fill.copy(alpha = fill.alpha * animatedProgress.value)
+                                } else {
+                                    fill
+                                }
+                                val border = when {
+                                    isToday -> todayBorder
+                                    level == 0 -> inactiveBorder
+                                    else -> null
+                                }
+                                val todayLabel = if (isToday) {
+                                    stringResource(
+                                        if (trainedToday) R.string.label_heatmap_today_trained
+                                        else R.string.label_heatmap_today_untrained,
+                                    )
+                                } else {
+                                    null
+                                }
+                                Box(
+                                    modifier = Modifier.size(cellSize)
+                                        .background(visibleFill, shape)
+                                        .then(if (border != null) Modifier.border(border, shape) else Modifier)
+                                        .then(
+                                            if (todayLabel != null) Modifier.semantics { contentDescription = todayLabel }
+                                            else Modifier,
+                                        )
+                                )
                             }
-                            val cellColor = when (level) {
-                                5 -> futureColor
-                                0 -> levels[0]
-                                else -> levels[level]
-                            }
-                            val alpha = when (level) {
-                                0, 5 -> 1f
-                                else -> animatedProgress.value
-                            }
-                            val border = if (level == 0) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
-                            Box(
-                                modifier = Modifier
-                                    .size(cellSize)
-                                    .clip(MaterialTheme.shapes.extraSmall)
-                                    .then(if (border != null) Modifier.border(border, MaterialTheme.shapes.extraSmall) else Modifier)
-                                    .background(cellColor.copy(alpha = alpha))
-                            )
                         }
                     }
                 }

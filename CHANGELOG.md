@@ -14,11 +14,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Upload and restore workout database backups from Backup & Restore with WebDAV, with an option to save and verify the connection.
 
 ### Changed
+- Outline today in the activity heatmap and highlight it with a distinct fill when a workout is recorded.
+- Put Settings at the end of the bottom navigation and make the Home training day easier to see and switch.
+- Move Profile to a top-right action on Home and keep four bottom navigation destinations; Profile now opens as a detail screen with Back.
 - Use explicit weighted and bodyweight controls, preserving the additional load when switching modes.
 - Set the appearance mode and color style together under Theme.
 - Give the middle workout timer button rounded rectangular corners so the three controls read as one connected group.
 
 ### Fixed
+- Open existing debug backups written with database version 23.
+- Save changes to today's training day, including rest days, and keep sets that were already recorded.
 - Keep workout duration accurate through screen lock and Android deep sleep.
 - Bypass the network HTTP proxy for loopback and LAN WebDAV targets, so uploads stop failing with HTTP 502 on phones that proxy internet traffic.
 - Remove the workout timer notification after a training session ends.

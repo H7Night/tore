@@ -48,7 +48,6 @@ import com.h7night.tore.ui.feature.session.navigation.navigateToSessionDetail
 import com.h7night.tore.ui.feature.session.navigation.sessionDetail
 import com.h7night.tore.ui.feature.session.navigation.navigateToSessions
 import com.h7night.tore.ui.feature.session.navigation.sessions
-import com.h7night.tore.ui.feature.settings.navigation.navigateToSettings
 import com.h7night.tore.ui.feature.settings.navigation.PermissionsRoute
 import com.h7night.tore.ui.feature.settings.navigation.permissions
 import com.h7night.tore.ui.feature.settings.navigation.settings
@@ -134,7 +133,6 @@ fun KenkoNavHost(
         )
 
         settings(
-            navController::popBackStackOnResume,
             onTagManagementClick = {
                 navController.navigateToTagManagement(navOptions = singleTopNavOptions)
             },
@@ -162,9 +160,6 @@ fun KenkoNavHost(
             },
             onPlanClick = {
                 navController.navigateToPlans(navOptions = singleTopNavOptions)
-            },
-            onSettingsClick = {
-                navController.navigateToSettings(navOptions = singleTopNavOptions)
             },
         )
 

@@ -47,12 +47,12 @@ import com.h7night.tore.ui.component.timer.TrainingSessionManager
 import com.h7night.tore.ui.component.timer.TrainingSessionState
 import com.h7night.tore.ui.feature.home.navigation.HomeRoute
 import com.h7night.tore.ui.feature.home.navigation.navigateToHome
-import com.h7night.tore.ui.feature.profile.navigation.ProfileRoute
-import com.h7night.tore.ui.feature.profile.navigation.navigateToProfile
 import com.h7night.tore.ui.feature.session.navigation.SessionDetailRoute
 import com.h7night.tore.ui.feature.session.navigation.navigateToSessionDetail
 import com.h7night.tore.ui.feature.session.navigation.SessionRoute
 import com.h7night.tore.ui.feature.session.navigation.navigateToSessions
+import com.h7night.tore.ui.feature.settings.navigation.SettingsRoute
+import com.h7night.tore.ui.feature.settings.navigation.navigateToSettings
 import com.h7night.tore.ui.feature.statistics.navigation.StatisticsRoute
 import com.h7night.tore.ui.feature.statistics.navigation.navigateToStatistics
 import com.h7night.tore.ui.navigation.KenkoNavHost
@@ -133,15 +133,14 @@ class MainActivity : AppCompatActivity() {
                 val currentRouteName = currentRoute?.substringBefore("?")?.substringBefore("/")
 
                 val homeRouteName = HomeRoute::class.qualifiedName
-                val profileRouteName = ProfileRoute::class.qualifiedName
                 val sessionDetailRouteName = SessionDetailRoute::class.qualifiedName
                 val sessionRouteName = SessionRoute::class.qualifiedName
                 val statisticsRouteName = StatisticsRoute::class.qualifiedName
 
                 val isTopLevelRoute = currentRouteName == homeRouteName ||
-                        currentRouteName == profileRouteName ||
                         currentRouteName == sessionRouteName ||
                         currentRouteName == statisticsRouteName ||
+                        currentRouteName == SettingsRoute::class.qualifiedName ||
                         (currentRouteName == sessionDetailRouteName && 
                           backStackEntry?.arguments?.getBoolean("showBackButton") == false)
 
@@ -178,14 +177,13 @@ class MainActivity : AppCompatActivity() {
                                         }
                                     )
                                 },
-                                onProfileClick = {
-                                    navController.navigateToProfile(
-                                        showBackButton = false,
+                                onSettingsClick = {
+                                    navController.navigateToSettings(
                                         navOptions = navOptions {
                                             popUpTo(HomeRoute) { saveState = true }
                                             launchSingleTop = true
                                             restoreState = true
-                                        }
+                                        },
                                     )
                                 }
                             )
