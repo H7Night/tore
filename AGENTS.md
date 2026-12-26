@@ -61,18 +61,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 用户要求更新文档时（或功能完成后需要同步文档时），按 `.agents/skills/update-doc.md` 技能规范执行：哪些文件要更新、各文件的格式与位置、提交粒度与验证方式。涉及文件：`CHANGELOG.md`、`README.md`、`README_cn.md`、`AGENTS.md`。`CHANGELOG.md` 的发布版本化（Unreleased → 版本区块）在 Release Process 中进行。
 
+## Android 打包版本
+
+- 每次打包由 `app/build.gradle.kts` 按上海时区（Asia/Shanghai）的构建日期自动设置版本，Debug 和 Release 共用此规则。
+- `versionName` 使用 `vYYYY.MM.DD`，`versionCode` 使用整数 `YYYYMMDD`。例如 2026 年 12 月 26 日打包为 `v2026.12.26` 和 `20261226`。
+- 同一天重复打包沿用当日版本，跨日重新构建时自动更新。不要手改固定版本或从分支名推算版本。打包后核对产物中的版本名和版本码。
+
 ## Release Process（版本发布流程）
 
-- **版本号**：定义于 `app/build.gradle.kts` 的 `versionName`；`versionCode` 由 `versionCodeFor(versionName)` 自动计算（`major*100_000 + minor*1_000 + patch*10`，如 `1.7.0` → `107000`）。
-- **发布前本地准备**（等价于 CI `prep_release` workflow 的步骤）：
-  1. 更新 `versionName` 为发布版本（如 `1.7.0`）；
-  2. 运行 `./gradlew fastlaneChangelog`（依赖 `changelogMD`）：在 `CHANGELOG.md` 的 `## [Unreleased]` 下插入 `## [X.Y.Z] - <date>` 头（原 Unreleased 条目归入该版本），并生成 `metadata/en-US/changelogs/<versionCode>.txt`（Fastlane 更新日志：条目列表，去 `### ` 前缀）；也可手动编辑达到相同效果；
-  3. 按需同步更新 `README.md` / `README_cn.md`（发布流程说明、特性等有变化时）。
-- **CI 发布链路**（`.github/workflows/`）：
-  - `prep_release.yml`（手动触发，输入版本号）：更新 `versionName` → 跑 `fastlaneChangelog` → 创建 `release/<version>` 分支的 PR；
-  - `release.yml`（`release/*` 分支 PR merge 到 `main` 后自动触发）：构建并签名 release APK/AAB → 创建 GitHub Release（draft，正文取自 `scripts/changelog.sh <version>`）→ 发布 Play Store。
-- **发布提交**：本地准备完成后提交（提交信息风格 `chore: prepare release X.Y.Z`），按工作流要求保留在 `feat/*` 分支或按用户指示合并。
-- `scripts/changelog.sh <version>` 输出 `CHANGELOG.md` 中指定版本（或 `Unreleased`）的区块内容。
+- 日常打包无需改动 CHANGELOG 版本区块。发布准备时运行 `./gradlew --no-configuration-cache fastlaneChangelog`，按当日版本整理 Unreleased 并生成 Fastlane 日志。
+- 手动触发 `prep_release.yml` 时自动生成日期版本和发布 PR。合并到 main 后，`release.yml` 从构建产物读取版本作为 GitHub 草稿标签，并按准备发布时的版本提取更新说明。
+- `scripts/changelog.sh <version>` 输出指定版本或 Unreleased 的变更。
 
 ## Architecture
 

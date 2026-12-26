@@ -27,15 +27,14 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Extract version from branch
+      - name: Build release APK and AAB
+        run: ./gradlew assembleRelease bundleRelease
+
+      - name: Read packaged version
         id: extract_version
         run: |
-          BRANCH_NAME="${{ github.event.pull_request.head.ref }}"
-          VERSION="${BRANCH_NAME#release/}"
-          echo "tag=$VERSION" >> $GITHUB_OUTPUT
-
-      - name: Build release APK
-        run: ./gradlew assembleRelease
+          version=$(jq -er '.elements[0].versionName' app/build/outputs/apk/release/output-metadata.json)
+          echo "tag=$version" >> "$GITHUB_OUTPUT"
 
       - name: Signing APK
         uses: r0adkll/sign-android-release@v1
@@ -48,9 +47,6 @@ jobs:
           keyStorePassword: ${{ secrets.STORE_PASS }}
           alias: ${{ secrets.KEY_ALIAS }}
           keyPassword: ${{ secrets.KEY_PASS }}
-
-      - name: Build release AAB
-        run: ./gradlew bundleRelease
 
       - uses: r0adkll/sign-android-release@v1
         name: Signing AAB
@@ -66,7 +62,14 @@ jobs:
 
       - name: Read changelog
         id: read_changelog
-        run: echo "changelog<<EOF" >> $GITHUB_OUTPUT && bash scripts/changelog.sh ${{ steps.extract_version.outputs.tag }} >> $GITHUB_OUTPUT && echo "EOF" >> $GITHUB_OUTPUT
+        env:
+          RELEASE_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          {
+            echo "changelog<<EOF"
+            bash scripts/changelog.sh "${RELEASE_BRANCH#release/}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Create release
         uses: softprops/action-gh-release@v2

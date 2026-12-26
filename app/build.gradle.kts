@@ -29,6 +29,13 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+// Gradle rechecks this input when reusing the configuration cache across midnight.
+abstract class ShanghaiBuildDate : ValueSource<String, ValueSourceParameters.None> {
+    override fun obtain(): String = LocalDate.now(ZoneId.of("Asia/Shanghai")).toString()
+}
+
+val buildDate = providers.of(ShanghaiBuildDate::class) {}.get()
+
 android {
     namespace = "com.h7night.tore"
     compileSdk = 36
@@ -46,8 +53,8 @@ android {
         applicationId = "com.h7night.tore"
         minSdk = 26
         targetSdk = 36
-        versionName = "2.0.1"
-        versionCode = versionCodeFor(versionName)
+        versionName = "v" + buildDate.replace('-', '.')
+        versionCode = buildDate.replace("-", "").toInt()
 
         buildConfigField("String", "GITHUB_REPO_URL", "\"https://github.com/H7Night/tore\"")
 
@@ -191,20 +198,6 @@ dependencies {
     kspAndroidTest(libs.hilt.test)
 }
 
-fun versionCodeFor(version: String?): Int? {
-    if (version == null) return null
-    val (major, minor, patch) = version
-        .substringBefore('-')
-        .trim()
-        .split('.')
-        .map { it.toUIntOrNull() }
-
-    require(major != null && minor != null && patch != null) {
-        "Each segment must be within 0..99 for mapping, was: '$version'"
-    }
-
-    return (major * 100_000u + minor * 1_000u + patch * 10u).toInt()
-}
 val changelogMD by tasks.register("changelogMD") {
     group = "build"
     description = "Prepare CHANGELOG.md for release"
@@ -225,7 +218,7 @@ val changelogMD by tasks.register("changelogMD") {
             return@doLast
         }
 
-        val today = LocalDate.now(ZoneId.systemDefault()).toString()
+        val today = buildDate
         val newHeader = "## [$versionName] - $today"
 
         val updated = lines.toMutableList().apply {

@@ -3,7 +3,7 @@
 All notable changes to this project will be documented in this file atleast once a day (if there are any changes).
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+and new Android builds use calendar versions (vYYYY.MM.DD).
 
 ## [Unreleased]
 
@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Upload and restore workout database backups from Backup & Restore with WebDAV, with an option to save and verify the connection.
 
 ### Changed
+- Show the Shanghai build date as the Android app version.
 - Outline today in the activity heatmap and highlight it with a distinct fill when a workout is recorded.
 - Put Settings at the end of the bottom navigation and make the Home training day easier to see and switch.
 - Move Profile to a top-right action on Home and keep four bottom navigation destinations; Profile now opens as a detail screen with Back.
