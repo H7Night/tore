@@ -25,6 +25,7 @@ class PlanImportApplierTest {
         var nextId = 1
         override val plans: Flow<List<Plan>> = emptyFlow()
         override val current: Flow<Plan?> = emptyFlow()
+        override fun currentOn(date: kotlinx.datetime.LocalDate): Flow<Plan?> = current
         override val planItems: Flow<List<PlanItem>> = emptyFlow()
         override fun planItems(day: Int): Flow<List<PlanItem>> = emptyFlow()
         override fun planItemsByPlan(id: Int): Flow<List<PlanItem>> = emptyFlow()
@@ -69,9 +70,6 @@ class PlanImportApplierTest {
         val createdNames = mutableListOf<String>()
         override val stream: Flow<List<Exercise>> = emptyFlow()
         override val numberOfExercise: Flow<Int> = emptyFlow()
-        override fun streamExerciseSets(
-            exerciseId: Int,
-        ): Flow<List<com.h7night.tore.domain.statistics.ExerciseSetRecord>> = emptyFlow()
         override suspend fun get(id: Int): Exercise? = known.find { it.id == id }
         override suspend fun upsert(exercise: Exercise) = Unit
         override suspend fun remove(id: Int) = Unit

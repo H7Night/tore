@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -91,14 +92,12 @@ fun Profile(
     onExercisesClick: () -> Unit,
     onAddExerciseClick: () -> Unit,
     onPlanClick: () -> Unit,
-    onSettingsClick: () -> Unit,
     showBackButton: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Profile(
         state = state,
         onBackPress = onBackPress,
-        onSettingsClick = onSettingsClick,
         onPlanClick = onPlanClick,
         onAddExerciseClick = onAddExerciseClick,
         onExercisesClick = onExercisesClick,
@@ -118,7 +117,6 @@ fun Profile(
 private fun Profile(
     state: ProfileUiState,
     onBackPress: () -> Unit,
-    onSettingsClick: () -> Unit,
     onPlanClick: () -> Unit,
     onAddExerciseClick: () -> Unit,
     onExercisesClick: () -> Unit,
@@ -180,24 +178,12 @@ private fun Profile(
             TopAppBar(
                 title = { Text(text = stringResource(R.string.label_profile)) },
                 navigationIcon = { if (showBackButton) BackButton(onBackPress) },
-                actions = {
-                    TooltipIconButton(
-                        tooltip = stringResource(R.string.label_settings),
-                        onClick = onSettingsClick,
-                    ) {
-                        Icon(
-                            painter = KenkoIcons.Settings,
-                            contentDescription = stringResource(R.string.label_settings),
-                        )
-                    }
-                },
             )
         },
         containerColor = MaterialTheme.colorScheme.surface,
-        // 页面位于外层 Scaffold(底部导航栏)内,外层已通过 innerPadding 处理
-        // 系统导航条避让;这里禁用内层 Scaffold 的 systemBars insets,
-        // 否则底部会多出一段与导航栏高度不符的空白(白条)。
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        // Profile is a detail screen with no bottom navigation bar; consume the
+        // navigation-bar inset here so the last card clears the gesture area.
+        contentWindowInsets = WindowInsets.navigationBars,
     ) { innerPadding ->
         Column(
             modifier = modifier
@@ -582,7 +568,6 @@ private fun ProfileNoPlanPreview() {
         Profile(
             state = ProfileUiState(12, false, "Push-Pull-Leg", emptyList(), PlanStat(12, 5)),
             onBackPress = { },
-            onSettingsClick = { },
             onPlanClick = { },
             onAddExerciseClick = { },
             onExercisesClick = { },
@@ -604,7 +589,6 @@ private fun ProfilePreview() {
         Profile(
             state = ProfileUiState(12, true, "Push-Pull-Leg", emptyList(), PlanStat(12, 5)),
             onBackPress = { },
-            onSettingsClick = { },
             onPlanClick = { },
             onAddExerciseClick = { },
             onExercisesClick = { },

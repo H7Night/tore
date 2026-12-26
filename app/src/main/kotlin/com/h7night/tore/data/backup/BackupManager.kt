@@ -16,18 +16,12 @@
 package com.h7night.tore.data.backup
 
 import android.net.Uri
-import com.h7night.tore.domain.model.settings.BackupInterval
 
 interface BackupManager {
 
     suspend fun createBackup(destinationUri: Uri): BackupResult
 
     suspend fun restoreBackup(sourceUri: Uri): BackupResult
-
-    fun schedulePeriodicBackup(interval: BackupInterval, destinationUri: Uri)
-
-    fun cancelScheduledBackup()
-
 }
 
 sealed interface BackupResult {

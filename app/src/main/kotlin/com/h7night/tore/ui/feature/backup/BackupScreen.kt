@@ -18,6 +18,7 @@ package com.h7night.tore.ui.feature.backup
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -33,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,6 +57,7 @@ import com.h7night.tore.ui.feature.settings.SettingsViewModel
 @Composable
 fun BackupScreen(
     onBackPress: () -> Unit,
+    onWebDavClick: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -104,19 +107,23 @@ fun BackupScreen(
             Spacer(modifier = Modifier.height(16.dp))
             BackupSection(
                 backupUri = state.backupUri,
-                backupInterval = state.backupInterval,
                 lastBackupTime = state.lastBackupTime,
                 earliestSessionDate = state.earliestSessionDate,
                 isBackingUp = state.isBackingUp,
                 isRestoring = state.isRestoring,
                 isExporting = state.isExporting,
                 onSelectLocation = viewModel::setBackupLocation,
-                onSelectInterval = viewModel::setBackupInterval,
                 onBackupNow = viewModel::backupNow,
                 onRestore = viewModel::restore,
                 onExport = viewModel::exportData,
                 modifier = Modifier.padding(bottom = 32.dp),
             )
+            OutlinedButton(
+                onClick = onWebDavClick,
+                modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.label_webdav))
+            }
         }
     }
 }

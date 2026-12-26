@@ -23,12 +23,15 @@ import com.h7night.tore.domain.model.Labels.Time
 import com.h7night.tore.domain.model.Plan
 import com.h7night.tore.domain.model.PlanItem
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
 
 interface PlanRepo {
 
     val plans: Flow<List<Plan>>
 
     val current: Flow<Plan?>
+
+    fun currentOn(date: LocalDate): Flow<Plan?>
 
     val planItems: Flow<List<PlanItem>>
 
@@ -71,7 +74,7 @@ interface PlanRepo {
 
     suspend fun updateDayIndex(planId: Int, dayIndex: Int)
 
-    suspend fun advanceDay(planId: Int, actualDayIndex: Int)
+    suspend fun advanceDay(planId: Int, scheduledDayIndex: Int)
 
     suspend fun addDay(planId: Int)
 

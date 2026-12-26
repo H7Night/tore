@@ -44,6 +44,23 @@ class StatisticsAggregationTest {
     }
 
     @Test
+    fun `activity heatmap counts sets and timed workouts but excludes empty sessions`() {
+        val today = LocalDate(2026, 9, 18)
+        val timedDay = LocalDate(2026, 9, 17)
+        val setsDay = LocalDate(2026, 9, 16)
+        val summaries = listOf(
+            SessionSummary(date = today, planId = 1, dayIndexOverride = 2),
+            SessionSummary(date = timedDay, planId = 1, durationSeconds = 120),
+            SessionSummary(date = setsDay, planId = 1, setCount = 1),
+        )
+
+        val state = aggregateStatistics(summaries, emptyMap(), exercises, allTags, null, today)
+
+        assertEquals(setOf(timedDay, setsDay), state.sessionDates)
+        assertEquals(mapOf(timedDay to 1, setsDay to 1), state.countByDate)
+    }
+
+    @Test
     fun `no plan yields zero planned days`() {
         val today = LocalDate(2026, 9, 18)
         val state = aggregateStatistics(emptyList(), emptyMap(), exercises, allTags, null, today)

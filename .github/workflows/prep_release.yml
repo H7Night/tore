@@ -2,11 +2,6 @@ name: Prepare Release
 
 on:
   workflow_dispatch:
-    inputs:
-      version:
-        description: 'Version number (e.g., 1.4.0)'
-        required: true
-        type: string
 
 jobs:
   prepare-release:
@@ -28,26 +23,25 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Update versionName in build.gradle.kts
+      - name: Prepare dated changelog
+        id: build
         run: |
-          VERSION="${{ inputs.version }}"
-          sed -i "s/versionName = \".*\"/versionName = \"$VERSION\"/" app/build.gradle.kts
-
-      - name: Run fastlaneChangelog task
-        run: ./gradlew fastlaneChangelog
+          ./gradlew --no-configuration-cache fastlaneChangelog
+          version=$(sed -nE 's/^## \[(v[0-9]{4}\.[0-9]{2}\.[0-9]{2})\].*/\1/p' CHANGELOG.md | head -1)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@v7
         with:
-          branch: release/${{ inputs.version }}
+          branch: release/${{ steps.build.outputs.version }}
           labels: release
-          commit-message: "chore: prepare release ${{ inputs.version }}"
-          title: "chore: release ${{ inputs.version }}"
+          commit-message: "chore: prepare release ${{ steps.build.outputs.version }}"
+          title: "chore: release ${{ steps.build.outputs.version }}"
           body: |
-            This PR prepares the release for version ${{ inputs.version }}.
+            This PR prepares the release for version ${{ steps.build.outputs.version }}.
 
             Changes:
-            - Updated versionName in build.gradle.kts
             - Updated CHANGELOG.md
             - Created Fastlane changelog file
 

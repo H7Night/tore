@@ -29,12 +29,19 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+// Gradle rechecks this input when reusing the configuration cache across midnight.
+abstract class ShanghaiBuildDate : ValueSource<String, ValueSourceParameters.None> {
+    override fun obtain(): String = LocalDate.now(ZoneId.of("Asia/Shanghai")).toString()
+}
+
+val buildDate = providers.of(ShanghaiBuildDate::class) {}.get()
+
 android {
     namespace = "com.h7night.tore"
     compileSdk = 36
 
     // 签名文件位于本地 keystore/ 目录（已被 .gitignore 忽略，不入库）。
-    // debug 签名：优先使用 keystore/debug.keystore，缺失时回退开发者本机默认 debug keystore。
+    // Debug builds use the shared development certificate committed under dev-signing/.
     // release 签名：仅本地存在 keystore/release.keystore 时启用；CI 上由 workflow 用 Secrets 签名。
     val keystoreDir = rootProject.file("keystore")
     val signingProps = Properties().apply {
@@ -46,10 +53,10 @@ android {
         applicationId = "com.h7night.tore"
         minSdk = 26
         targetSdk = 36
-        versionName = "2.0.1"
-        versionCode = versionCodeFor(versionName)
+        versionName = "v" + buildDate.replace('-', '.')
+        versionCode = buildDate.replace("-", "").toInt()
 
-        buildConfigField("String", "GITHUB_REPO_URL", "\"https://github.com/H7Night/Tore\"")
+        buildConfigField("String", "GITHUB_REPO_URL", "\"https://github.com/H7Night/tore\"")
 
         testInstrumentationRunner = "com.h7night.tore.KenkoTestRunner"
     }
@@ -63,19 +70,15 @@ android {
         includeInApk = false
     }
 
-    signingConfigs {
-        create("debugSigning") {
-            val debugKeystore = File(keystoreDir, "debug.keystore")
-            storeFile = if (debugKeystore.exists()) {
-                debugKeystore
-            } else {
-                file(System.getProperty("user.home") + "/.android/debug.keystore")
-            }
-            storePassword = signingProps.getProperty("debug.storePassword", "android")
-            keyAlias = signingProps.getProperty("debug.keyAlias", "androiddebugkey")
-            keyPassword = signingProps.getProperty("debug.keyPassword", "android")
-        }
+    signingConfigs.getByName("debug").apply {
+        storeFile = rootProject.file("dev-signing/shared-dev.p12")
+        storeType = "PKCS12"
+        storePassword = "android"
+        keyAlias = "androiddebugkey"
+        keyPassword = "android"
+    }
 
+    signingConfigs {
         create("releaseSigning") {
             storeFile = File(keystoreDir, "release.keystore")
             storePassword = signingProps.getProperty("release.storePassword", "")
@@ -87,7 +90,6 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            signingConfig = signingConfigs.getByName("debugSigning")
         }
         release {
             isMinifyEnabled = true
@@ -163,7 +165,6 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
 
     implementation(libs.savedstate)
-    implementation(libs.health.connect.client)
 
     implementation(libs.kotlinx.datetime)
     implementation(libs.kotlinx.serialization.json)
@@ -180,7 +181,7 @@ dependencies {
     implementation(libs.datastore)
     implementation(libs.documentfile)
 
-    implementation(libs.bundles.work)
+    implementation(libs.work.runtime)
 
     implementation(libs.bundles.room)
     ksp(libs.room.compiler)
@@ -193,25 +194,10 @@ dependencies {
     androidTestImplementation(libs.bundles.instrumented.test)
     androidTestImplementation(libs.room.test)
     androidTestImplementation(libs.hilt.test)
-    androidTestImplementation(libs.work.testing)
 
     kspAndroidTest(libs.hilt.test)
 }
 
-fun versionCodeFor(version: String?): Int? {
-    if (version == null) return null
-    val (major, minor, patch) = version
-        .substringBefore('-')
-        .trim()
-        .split('.')
-        .map { it.toUIntOrNull() }
-
-    require(major != null && minor != null && patch != null) {
-        "Each segment must be within 0..99 for mapping, was: '$version'"
-    }
-
-    return (major * 100_000u + minor * 1_000u + patch * 10u).toInt()
-}
 val changelogMD by tasks.register("changelogMD") {
     group = "build"
     description = "Prepare CHANGELOG.md for release"
@@ -232,7 +218,7 @@ val changelogMD by tasks.register("changelogMD") {
             return@doLast
         }
 
-        val today = LocalDate.now(ZoneId.systemDefault()).toString()
+        val today = buildDate
         val newHeader = "## [$versionName] - $today"
 
         val updated = lines.toMutableList().apply {

@@ -61,18 +61,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 用户要求更新文档时（或功能完成后需要同步文档时），按 `.agents/skills/update-doc.md` 技能规范执行：哪些文件要更新、各文件的格式与位置、提交粒度与验证方式。涉及文件：`CHANGELOG.md`、`README.md`、`README_cn.md`、`AGENTS.md`。`CHANGELOG.md` 的发布版本化（Unreleased → 版本区块）在 Release Process 中进行。
 
+## Android 打包版本
+
+- 每次打包由 `app/build.gradle.kts` 按上海时区（Asia/Shanghai）的构建日期自动设置版本，Debug 和 Release 共用此规则。
+- `versionName` 使用 `vYYYY.MM.DD`，`versionCode` 使用整数 `YYYYMMDD`。例如 2026 年 12 月 26 日打包为 `v2026.12.26` 和 `20261226`。
+- 同一天重复打包沿用当日版本，跨日重新构建时自动更新。不要手改固定版本或从分支名推算版本。打包后核对产物中的版本名和版本码。
+
 ## Release Process（版本发布流程）
 
-- **版本号**：定义于 `app/build.gradle.kts` 的 `versionName`；`versionCode` 由 `versionCodeFor(versionName)` 自动计算（`major*100_000 + minor*1_000 + patch*10`，如 `1.7.0` → `107000`）。
-- **发布前本地准备**（等价于 CI `prep_release` workflow 的步骤）：
-  1. 更新 `versionName` 为发布版本（如 `1.7.0`）；
-  2. 运行 `./gradlew fastlaneChangelog`（依赖 `changelogMD`）：在 `CHANGELOG.md` 的 `## [Unreleased]` 下插入 `## [X.Y.Z] - <date>` 头（原 Unreleased 条目归入该版本），并生成 `metadata/en-US/changelogs/<versionCode>.txt`（Fastlane 更新日志：条目列表，去 `### ` 前缀）；也可手动编辑达到相同效果；
-  3. 按需同步更新 `README.md` / `README_cn.md`（发布流程说明、特性等有变化时）。
-- **CI 发布链路**（`.github/workflows/`）：
-  - `prep_release.yml`（手动触发，输入版本号）：更新 `versionName` → 跑 `fastlaneChangelog` → 创建 `release/<version>` 分支的 PR；
-  - `release.yml`（`release/*` 分支 PR merge 到 `main` 后自动触发）：构建并签名 release APK/AAB → 创建 GitHub Release（draft，正文取自 `scripts/changelog.sh <version>`）→ 发布 Play Store。
-- **发布提交**：本地准备完成后提交（提交信息风格 `chore: prepare release X.Y.Z`），按工作流要求保留在 `feat/*` 分支或按用户指示合并。
-- `scripts/changelog.sh <version>` 输出 `CHANGELOG.md` 中指定版本（或 `Unreleased`）的区块内容。
+- 日常打包无需改动 CHANGELOG 版本区块。发布准备时运行 `./gradlew --no-configuration-cache fastlaneChangelog`，按当日版本整理 Unreleased 并生成 Fastlane 日志。
+- 手动触发 `prep_release.yml` 时自动生成日期版本和发布 PR。合并到 main 后，`release.yml` 从构建产物读取版本作为 GitHub 草稿标签，并按准备发布时的版本提取更新说明。
+- `scripts/changelog.sh <version>` 输出指定版本或 Unreleased 的变更。
 
 ## Architecture
 
@@ -118,7 +117,7 @@ The top-level nav graph is assembled in `ui/navigation/KenkoNavHost.kt`. Bottom-
 - **Kotlin context parameters**: enabled via `-Xcontext-parameters` compiler flag. `asStateFlow()` is a context-parameter function.
 - **ViewModel base** (`ui/base/KenkoViewModel.kt`): feature ViewModels extend `KenkoViewModel`, which owns the `snackbar` `SharedFlow` and a `launchCatching { }` helper (try/catch → snackbar emit). Do not declare a per-ViewModel `_snackbar`; use `launchCatching` (or `emitSnackbar`) instead. ViewModels already exposing `SnackbarHostState` (e.g. Plan, Exercises) keep using `snackbarState`.
 - **`kotlinx.datetime.LocalDate`** is the canonical date type throughout the codebase, stored as epoch days in Room.
-- **Room database** is pre-populated from `app/src/main/assets/kenko.db` and uses incremental migrations (currently at version 22). When changing `@Entity` classes, bump the version in `KenkoDatabase.kt`, add a migration in `data/local/Migrations.kt` that matches the generated schema (`app/schemas/…/NN.json` is exported on compile), and add a `schemaMigrationXToY` test in `androidTest/.../RoomDatabaseTesting.kt`.
+- **Room database** is pre-populated from `app/src/main/assets/kenko.db` and uses incremental migrations (currently at version 23). When changing `@Entity` classes, bump the version in `KenkoDatabase.kt`, add a migration in `data/local/Migrations.kt` that matches the generated schema (`app/schemas/…/NN.json` is exported on compile), and add a `schemaMigrationXToY` test in `androidTest/.../RoomDatabaseTesting.kt`.
 - **Color styles**: preset palettes (`ColorPalette`) use `PaletteStyle.TonalSpot` so the chosen seed hue survives; do not switch them to `Expressive`, which hue-rotates the seed (Green produced a brown primary). `ColorPalette.Material` keeps Android dynamic color.
 - **Icon-only actions**: wrap them in `TooltipIconButton` (`ui/component/TooltipIconButton.kt`) with a tooltip string; it provides the long-press Material tooltip and doubles as the accessible label.
 - **Tab navigation**: the Home bottom item uses `popBackStack(HomeRoute, inclusive = false)` (falling back to a single-top navigate) so it returns from any tab. The Home This Week card passes `SessionRoute(weekOnly = true)` with `restoreState = false` so the week filter applies; the Records tab passes `weekOnly = false` so it resets.
@@ -126,11 +125,11 @@ The top-level nav graph is assembled in `ui/navigation/KenkoNavHost.kt`. Bottom-
 - **Session detail**: past records hide plan exercises without sets (`recordedOnly()`); each exercise's sets render in one compact surface with dividers; a timer-only record shows its duration (or the "No sets recorded" empty state).
 - **Destructive actions** (deleting exercises, plans, sets, weight records, sessions) use an explicit `DeleteIconButton` (`ui/component/DeleteIconButton.kt`) + `ConfirmDialog` (in `ui/component/ConfirmDialog.kt`) — never swipe-to-delete. Show feedback via `Context.toast()` (`utils/Toast.kt`) with `R.string.label_deleted`. Deleting a set from Home/Session detail goes through the shared `SetDeleteDialog`.
 - **Shared UI components**: `ConfirmDialog` (confirmation dialogs), `SetDeleteDialog` (set deletion confirm + toast), `DeleteIconButton`, `SelectionDialog` (single-choice dialogs), `KenkoDatePickerDialog`, `EmptyState` (empty list placeholder), `Toast.kt` (`Context.toast` helper). All user-facing strings go through `res/values/strings.xml` + `values-zh/` — no hardcoded text in composables.
-- **Backup** has two modes: DB backup (ZIP, restore-capable, WorkManager-scheduled) and JSON export (selective data with date range). The backup UI lives in `ui/feature/backup/BackupScreen.kt` + `ui/feature/settings/BackupSection.kt`.
+- **Backup** supports manual local database ZIP backups, selective JSON export, and manual WebDAV ZIP upload and restore under Settings → Backup & Restore. `data/backup/WebDavBackup.kt` validates the database and stages it for installation before Room opens on the next app start. WebDAV backups contain the workout database, and connection passwords saved from Settings are encrypted using Android Keystore and excluded from backup. `KenkoApp` cancels legacy scheduled backup work on startup.
 - **Statistics page** (`ui/feature/statistics/`): bottom-nav "Statistics" tab. 90-day heatmap (`HeatmapCard.kt`, `WeeksToShow=13`) + body-part frequency bars (`BodyPartBarCard.kt`, weekly/monthly/plan) + balance ring (`BalanceRingCard.kt`) + 12-week trend (`TrendCard.kt`) + adherence (`AdherenceCard.kt`). Aggregation is pure in `domain/statistics/Aggregation.kt` (`aggregateByBodyPart`, `aggregateCardioMinutes`, `buildTagDict`, `bodyPartByName`, `CARDIO_PART`). Body-part display order is **derived from DB top-level tags** (`parentId==null`, sorted by `sortOrder`, cardio last) in `StatisticsViewModel.buildBodyParts` — never hardcode part names. `buildTagDict` returns `Pair<String?, CountType>`: resolve parent via `parentId` against the full tag list (`Tag.parentName` is never populated by `TagMapper`); `parentName == CARDIO_PART` → cardio, null/unknown → excluded (no part ≠ cardio). Balance ring covers **six strength parts only**; cardio is a separate "有氧 X 分钟" row. Cardio minutes come from `CountType.MINUTES`, strength from session counts.
 - **Theme & color** (`ui/theme/`): `KenkoTheme(theme, palette, content)` wraps `MaterialExpressiveTheme`. `theme` = System/Light/Dark. `palette` = `ColorPalette`: `Material` (default; Android dynamic/Monet, with a MaterialKolor baseline fallback below API 31) · `Blue`/`Green`/`Amber`/`Pink`/`Monochrome` (seed schemes via MaterialKolor `rememberDynamicColorScheme(style = PaletteStyle.Expressive)`). Shapes are standard Material 3 (4/8/12/16/28dp). Surfaces layer with tonal `surfaceContainer*` rather than hairline borders.
 - **Fixed typography** (`ui/theme/Type.kt`): a single tuned `Typography` (11–28sp gradient, Fira Sans + LXGW Neo XiHei), no user font-size setting and no `Typography.scaled()`. `sp` naturally follows the system accessibility font scale.
-- **Home timer** (`ui/component/timer/TimerManager.kt` + `TimerCard.kt`): `TimerState` IDLE/RUNNING/PAUSED with a singleton `TimerManager`; `stop()` resets to 0. `TimerCard` exposes `onReset` (Replay button, shown while active or with accumulated time) wired to a confirm dialog in `Home.kt` → `HomeViewModel.resetTimer()`.
+- **Home timer** (`ui/component/timer/TimerManager.kt` + `TimerCard.kt`): `TimerState` IDLE/RUNNING/PAUSED with a singleton `TimerManager`. `WorkoutClock` uses `SystemClock.elapsedRealtime()` for duration, and the ticker refreshes the display. `stop()` resets to 0. The Replay button uses a confirmation dialog in `Home.kt`. Settings → Permissions checks workout notifications and battery settings.
 - **Bodyweight display**: the "自重" label must NOT use the mono `.numbers()` font (it has no CJK glyphs → vertical wrap). `SetItem.kt` renders bodyweight as read-only `labelMedium` text; `AddSet.kt` bodyweight placeholder uses `width(72.dp)` + `maxLines=1`. A bodyweight exercise has no numeric weight editor.
 - **Profile weight chart** (`ui/feature/profile/`): no plan filter. `computeWeightChartView(weights, selectedMonth, customRange)` — month paging by default; when a `customRange: Pair<LocalDate,LocalDate>?` is set, shows all records in range (no month paging, `currentMonth=null`). Range picked via `WeightRangeDialog` (Material3 `DatePickerDialog`).
 - **Plan import/export** (`data/plan/`): `PlanTransferCodec` (JSON DTOs in `domain/model/PlanTransferData.kt`), `PlanImportApplier` (creates plans, allows duplicate names, auto-creates missing exercises via `ExerciseRepo.getOrCreate`, imports inactive), and `PlanTransferManager` (SAF read/write, file IO on `Dispatchers.IO`). UI entry: `⋮` menu on the plan list page (`ui/feature/plan/Plan.kt`); dialogs in `ui/feature/plan/PlanTransferDialogs.kt`. Import/export feedback uses `snackbarState` (never the un-consumed `snackbar` SharedFlow inherited from `KenkoViewModel`).
@@ -142,5 +141,5 @@ The top-level nav graph is assembled in `ui/navigation/KenkoNavHost.kt`. Bottom-
 - **Hilt** `2.57.2` for DI, with `hilt-navigation-compose` for ViewModel injection into composables
 - **Room** `2.8.3` with KSP for compile-time codegen
 - **Kotlin** `2.2.21` / KSP `2.2.21-2.0.4`
-- **WorkManager** with Hilt integration for scheduled backups
+- **WorkManager** runtime remains only to cancel legacy scheduled backup jobs during upgrade.
 - **kotlinx-datetime** and **kotlinx-serialization** for date handling and type-safe navigation routes

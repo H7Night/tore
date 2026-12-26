@@ -24,7 +24,7 @@ allowed-tools: Read, Glob, Grep, Bash, Edit
 
 ## 二、CHANGELOG.md 规则
 
-1. **格式**：Keep a Changelog（`## [版本] - 日期` 区块；未发布改动放 `## [Unreleased]`），SemVer 版本。
+1. **格式**：Keep a Changelog（`## [版本] - 日期` 区块；未发布改动放 `## [Unreleased]`），Android 版本采用打包日期 vYYYY.MM.DD。
 2. **分组**：`### Added` / `### Changed` / `### Fixed` / `### Removed`；无对应条目时省略该组。
 3. **内容来源**：`git log main..HEAD --oneline` 提取本分支全部提交 → 只归纳**用户可见**的行为变化；内部重构、lint 修复、纯 docs 提交不列（除非影响用户可见行为）。
 4. **条目写法**：一句完整英文，聚焦用户价值，可含功能名/入口位置；不贴代码、不写实现细节。

@@ -25,6 +25,8 @@ import com.h7night.tore.data.local.model.ExerciseEntity
 import com.h7night.tore.data.local.model.PlanDayEntity
 import com.h7night.tore.data.local.model.PlanEntity
 import com.h7night.tore.domain.model.Labels
+import com.h7night.tore.domain.model.PlanCycle
+import com.h7night.tore.utils.EpochDays
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -77,6 +79,31 @@ interface PlanDao {
         """,
     )
     suspend fun getPlanById(planId: Int): PlanEntity?
+
+    @Query(
+        """
+        SELECT MAX(s.date) FROM sessions s
+        WHERE s.planId = :planId AND s.date >= :activeSince AND s.date < :date
+        AND (s.endedAt IS NOT NULL OR s.durationSeconds > 0
+            OR EXISTS (SELECT 1 FROM sets WHERE sessionId = s.id))
+        """,
+    )
+    suspend fun lastWorkoutDate(planId: Int, activeSince: Int, date: Int): Int?
+
+    suspend fun resolveDayIndex(
+        plan: PlanEntity,
+        trainingDays: Set<Int>,
+        activeSince: EpochDays,
+        date: EpochDays,
+    ): Int {
+        if (plan.currentDayIndex in trainingDays || trainingDays.isEmpty()) return plan.currentDayIndex
+        // A rest day starts the day after the last workout, or on activation for a new plan.
+        val lastWorkout = lastWorkoutDate(plan.id, activeSince.value, date.value)
+        val restStarts = lastWorkout?.plus(1) ?: activeSince.value
+        return PlanCycle.skipElapsedRestDays(
+            plan.currentDayIndex, plan.dayCount, trainingDays, date.value - restStarts,
+        )
+    }
 
     @Query(
         """

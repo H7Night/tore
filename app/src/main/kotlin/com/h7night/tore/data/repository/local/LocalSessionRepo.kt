@@ -51,6 +51,11 @@ class LocalSessionRepo @Inject constructor(
     private val planDao: PlanDao,
 ) : SessionRepo {
 
+    override suspend fun latestSet(exerciseId: Int, date: LocalDate): Set? =
+        setsDao.latestSet(exerciseId, date.toLocalEpochDays())?.let {
+            listOf(it).toExternal().firstOrNull()
+        }
+
     private val mutex = Mutex()
 
     override val stream: Flow<List<Session>> =
@@ -144,17 +149,10 @@ class LocalSessionRepo @Inject constructor(
     }
 
     override suspend fun updateDayIndex(date: LocalDate, dayIndex: Int) {
-        getSessionIdOrCreate(date)
-        dao.updateDayIndexOverride(date.toLocalEpochDays(), dayIndex)
-        // 同步写入训练日名称快照,保证历史记录不随计划名称修改而变化。
-        updateDayTitleSnapshot(date, dayIndex)
-    }
-
-    private suspend fun updateDayTitleSnapshot(date: LocalDate, dayIndex: Int) {
-        val sessionId = dao.getSessionId(date.toLocalEpochDays()) ?: return
-        val planId = dao.getSessionPlanId(sessionId) ?: return
-        val title = planDao.getPlanById(planId)?.dayTitlesMap()?.get(dayIndex)
-        dao.updateDayTitleOverride(sessionId, title)
+        val sessionId = getSessionIdOrCreate(date)
+        val planId = dao.getSessionPlanId(sessionId)
+        val title = planId?.let { planDao.getPlanById(it)?.dayTitlesMap()?.get(dayIndex) }
+        dao.updateTrainingDay(sessionId, dayIndex, title)
     }
 
     override suspend fun snapshotPlanDayTitles(planId: Int) {
@@ -207,8 +205,10 @@ class LocalSessionRepo @Inject constructor(
     }
 
     override suspend fun getSessionIdOrCreate(date: LocalDate): Int = mutex.withLock {
-        val currentPlanId = requireNotNull(historyDao.getCurrentId()) { "No plan active" }
-        val existingId = dao.getSessionId(date.toLocalEpochDays())
+        val activePlan = requireNotNull(historyDao.getCurrent()) { "No plan active" }
+        val currentPlanId = requireNotNull(activePlan.planId) { "No plan active" }
+        val epochDate = date.toLocalEpochDays()
+        val existingId = dao.getSessionId(epochDate)
         if (existingId != null) {
             return@withLock existingId
         }
@@ -217,10 +217,13 @@ class LocalSessionRepo @Inject constructor(
         // - 否则 Records 列表页只能靠动作名反查,反查失败时训练日名称不显示;
         // - 快照使之后修改计划的训练日名称不影响历史记录。
         val plan = planDao.getPlanById(currentPlanId)
-        val dayIndex = plan?.currentDayIndex
+        val dayIndex = plan?.let {
+            val trainingDays = planDao.getPlanItemsByPlanId(it.id).map { item -> item.dayIndex }.toSet()
+            planDao.resolveDayIndex(it, trainingDays, activePlan.start, epochDate)
+        }
         return@withLock dao.insert(
             SessionDataEntity(
-                date = date.toLocalEpochDays(),
+                date = epochDate,
                 planId = currentPlanId,
                 dayIndexOverride = dayIndex,
                 dayTitleOverride = dayIndex?.let { plan.dayTitlesMap()[it] },

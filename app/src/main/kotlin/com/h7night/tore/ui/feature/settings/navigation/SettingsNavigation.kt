@@ -21,31 +21,47 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptions
 import androidx.navigation.compose.composable
 import androidx.navigation.navDeepLink
+import com.h7night.tore.ui.feature.settings.PermissionsScreen
 import com.h7night.tore.ui.feature.settings.Settings
+import com.h7night.tore.ui.navigation.tabEnter
+import com.h7night.tore.ui.navigation.tabExit
+import com.h7night.tore.ui.navigation.tabPopEnter
+import com.h7night.tore.ui.navigation.tabPopExit
 import kotlinx.serialization.Serializable
 
 @Serializable
 object SettingsRoute
+
+@Serializable
+object PermissionsRoute
 
 fun NavController.navigateToSettings(navOptions: NavOptions? = null) {
     navigate(SettingsRoute, navOptions)
 }
 
 fun NavGraphBuilder.settings(
-    onBackPress: () -> Unit,
     onTagManagementClick: () -> Unit,
     onBackupClick: () -> Unit,
+    onPermissionsClick: () -> Unit,
     onAboutClick: () -> Unit,
 ) {
     composable<SettingsRoute>(
+        enterTransition = { tabEnter() },
+        exitTransition = { tabExit() },
+        popEnterTransition = { tabPopEnter() },
+        popExitTransition = { tabPopExit() },
         deepLinks = listOf(navDeepLink { uriPattern = "kenko://settings" }),
     ) {
         Settings(
-            onBackPress = onBackPress,
             onTagManagementClick = onTagManagementClick,
             onBackupClick = onBackupClick,
+            onPermissionsClick = onPermissionsClick,
             onAboutClick = onAboutClick,
             viewModel = hiltViewModel(),
         )
     }
+}
+
+fun NavGraphBuilder.permissions(onBackPress: () -> Unit, onBackupClick: () -> Unit) {
+    composable<PermissionsRoute> { PermissionsScreen(onBackPress, onBackupClick) }
 }

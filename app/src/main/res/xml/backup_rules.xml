@@ -8,4 +8,7 @@
     <exclude domain="database" path="kenko_database-shm" />
     <exclude domain="database" path="kenko_database-wal" />
     <exclude domain="file" path="datastore/" />
+    <exclude domain="sharedpref" path="webdav_connection.xml" />
+    <exclude domain="database" path="tore-webdav-restore.db" />
+    <exclude domain="database" path="tore-webdav-applying.db" />
 </full-backup-content>

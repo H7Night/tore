@@ -18,19 +18,12 @@ package com.h7night.tore.data.backup
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
-import androidx.work.Constraints
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
-import androidx.work.workDataOf
 import com.h7night.tore.data.local.KenkoDatabase
-import com.h7night.tore.domain.model.settings.BackupInterval
 import com.h7night.tore.di.IoDispatcher
 import com.h7night.tore.utils.AppConstants
 import com.h7night.tore.utils.ExportFileName
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
-import java.util.concurrent.TimeUnit
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -50,21 +43,17 @@ class BackupManagerImpl @Inject constructor(
     override suspend fun createBackup(destinationUri: Uri): BackupResult =
         withContext(dispatcher) {
             try {
-                // Checkpoint database to ensure WAL is flushed
-                database.query("PRAGMA wal_checkpoint(TRUNCATE)", null).close()
-
-                val tempZipFile = File(context.cacheDir, AppConstants.TEMP_BACKUP_FILE)
-
-                ZipOutputStream(tempZipFile.outputStream()).use { zipOut ->
-                    val dbFiles = databaseFiles()
-                    if (dbFiles.isNotEmpty()) dbFiles.forEach { zipOut.addEntry(it.name, it) }
-
-                    val datastoreFile = datastoreFile()
-                    if (datastoreFile.exists()) zipOut.addEntry(datastoreFile.name, datastoreFile)
+                val tempZipFile = File.createTempFile("local-backup-", ".zip", context.cacheDir)
+                try {
+                    ZipOutputStream(tempZipFile.outputStream().buffered()).use { zipOut ->
+                        zipOut.addDatabaseSnapshot(database, context.getDatabasePath(databaseName))
+                        val datastoreFile = datastoreFile()
+                        if (datastoreFile.exists()) zipOut.addFile(datastoreFile)
+                    }
+                    tempZipFile.copyTo(destinationUri)
+                } finally {
+                    tempZipFile.delete()
                 }
-
-                tempZipFile.copyTo(destinationUri)
-                tempZipFile.delete()
 
                 BackupResult.Success
             } catch (e: Exception) {
@@ -113,34 +102,6 @@ class BackupManagerImpl @Inject constructor(
             }
         }
 
-    override fun schedulePeriodicBackup(interval: BackupInterval, destinationUri: Uri) {
-        if (interval == BackupInterval.Off) {
-            cancelScheduledBackup()
-            return
-        }
-
-        val workRequest = PeriodicWorkRequestBuilder<BackupWorker>(
-            interval.hours,
-            TimeUnit.HOURS,
-        ).setConstraints(
-            Constraints.Builder()
-                .setRequiresBatteryNotLow(true)
-                .build(),
-        ).setInputData(
-            workDataOf(BackupWorker.KEY_BACKUP_URI to destinationUri.toString()),
-        ).build()
-
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            BACKUP_WORK_NAME,
-            ExistingPeriodicWorkPolicy.UPDATE,
-            workRequest,
-        )
-    }
-
-    override fun cancelScheduledBackup() {
-        WorkManager.getInstance(context).cancelUniqueWork(BACKUP_WORK_NAME)
-    }
-
     private fun databaseFiles(): List<File> {
         val dbPath = context.getDatabasePath(databaseName)
         return listOf(
@@ -153,12 +114,6 @@ class BackupManagerImpl @Inject constructor(
     private fun datastoreFile(): File {
         val datastoreDir = File(context.filesDir, "datastore")
         return File(datastoreDir, datastoreFileName)
-    }
-
-    private fun ZipOutputStream.addEntry(name: String, file: File) {
-        putNextEntry(ZipEntry(name))
-        file.inputStream().use { it.copyTo(this) }
-        closeEntry()
     }
 
     private suspend fun File.copyTo(destinationUri: Uri) = withContext(dispatcher) {
@@ -275,8 +230,24 @@ class BackupManagerImpl @Inject constructor(
             sourceFile.copyTo(destFile, overwrite = true)
         }
     }
+}
 
-    companion object {
-        const val BACKUP_WORK_NAME = "kenko_backup_work"
+internal fun ZipOutputStream.addDatabaseSnapshot(database: KenkoDatabase, databaseFile: File) {
+    val writer = database.openHelper.writableDatabase
+    // Hold the writer lock so the database and WAL come from the same point in time.
+    writer.beginTransactionNonExclusive()
+    try {
+        addFile(databaseFile)
+        val wal = databaseFile.resolveSibling(databaseFile.name + "-wal")
+        if (wal.exists()) addFile(wal)
+        writer.setTransactionSuccessful()
+    } finally {
+        writer.endTransaction()
     }
+}
+
+private fun ZipOutputStream.addFile(file: File) {
+    putNextEntry(ZipEntry(file.name))
+    file.inputStream().use { it.copyTo(this) }
+    closeEntry()
 }

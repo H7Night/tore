@@ -1,7 +1,7 @@
-Tore is a workout journal which will provide you with appropriate progressive-overload and well thought-out plans
+tore is a workout journal which will provide you with appropriate progressive-overload and well thought-out plans
 
 The app allows you to log your workouts with extraordinary simplicity
 
 You can create completely personal workout plans, and none of your data will be sent to anybody
 
-Tore allows customization of theme with a simple, focused design
+tore allows customization of theme with a simple, focused design
